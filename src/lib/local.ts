@@ -1,4 +1,5 @@
 import { jeuDe, type NomJeu } from '../jeux/catalogue';
+import type { CleJeu, Partie as PartieAmbiance, Reglages as ReglagesAmbiance } from '../jeux/ambiance/regles';
 import type { Partie as PartieLoup, Reglages as ReglagesLoup } from '../jeux/loupgarou/regles';
 import type { Partie as PartiePurple, Reglages as ReglagesPurple } from '../jeux/purple/regles';
 import type { Partie, Reglages } from '../jeux/undercover/regles';
@@ -28,10 +29,15 @@ export type Local = {
   partie: Partie | null;
   partiePurple: PartiePurple | null;
   partieLoup: PartieLoup | null;
+  partieAmbiance: PartieAmbiance | null;
   /** Derniers réglages de Purple. */
   purple: ReglagesPurple | null;
   /** Derniers réglages du Loup-Garou, avec le nombre de joueurs. */
   loup: (ReglagesLoup & { n: number }) | null;
+  /** Derniers réglages de Je n'ai jamais, Tu préfères et Action ou vérité, sans le niveau. */
+  ambiance: Partial<Record<CleJeu, Omit<ReglagesAmbiance, 'niveau'>>>;
+  /** Phrases déjà vues sur ce téléphone, avec la date. */
+  phrasesVues: Record<string, number>;
   /** Paires de mots déjà vues sur ce téléphone, avec la date. */
   motsVus: Record<string, number>;
   /** Points de la soirée sur un seul téléphone, par prénom. */
@@ -46,7 +52,7 @@ const CLE = 'glaglagames';
 const VIDE: Local = {
   pret: false, prenom: '', emoji: '🐸', sansAlcool: true, sons: true, vibrations: true, pauseEau: true,
   joueurs: [], jeu: 'Undercover', groupes: [], photosMasquees: [],
-  salon: '', undercover: null, partie: null, partiePurple: null, partieLoup: null, purple: null, loup: null, motsVus: {}, scores: { le: 0, points: {} }, eau: 0, installer: 'non',
+  salon: '', undercover: null, partie: null, partiePurple: null, partieLoup: null, partieAmbiance: null, purple: null, loup: null, ambiance: {}, phrasesVues: {}, motsVus: {}, scores: { le: 0, points: {} }, eau: 0, installer: 'non',
 };
 
 function charger(): Local {

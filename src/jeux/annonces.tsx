@@ -24,6 +24,8 @@ export function Annonces({ salon, partie, joueurs, fini, suite, role, agir, tete
     const partis = joueurs.filter((j) => j.parti).map((j) => j.id);
     const a = avant.current;
     avant.current = { id: partie, partis, hote };
+    // Une nouvelle partie : les départs de la précédente ne concernent plus personne.
+    if (a && a.id !== partie) setFile([]);
     if (!a || a.id !== partie) return;
     const neufs = partis.filter((id) => !a.partis.includes(id));
     if (neufs.length) sentir('depart');
@@ -45,7 +47,7 @@ export function Annonces({ salon, partie, joueurs, fini, suite, role, agir, tete
   const lire = () => setFile((f) => f.slice(1));
   const ok = <Bouton genre="sec" onClick={lire}>D’accord</Bouton>;
   const coupe = lents.find((id) => !ignores.includes(id));
-  const un = file[0];
+  const un = file.find((x) => !x.id || joueurs.some((j) => j.id === x.id));
   return (
     <Bandeaux>
       {un?.genre === 'hote' ? <Bandeau key={un.cle} cle={un.cle} qui={un.id ? tete(un.id) : salon.places.find((x) => x.moi)!} titre="C’est toi l’hôte maintenant" texte={un.id ? `${tete(un.id).prenom} a quitté la partie. ${phrase(un.id)}`.trim() : 'Tu fais avancer la partie.'}>{ok}</Bandeau>

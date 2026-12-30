@@ -163,7 +163,7 @@ export function Telephone() {
       <div className="pousse">
         {manque > 0 && <p className="petit" style={{ textAlign: 'center' }}>Il faut être {min} pour jouer à {l.jeu}.</p>}
         <Bouton desactive={manque > 0} onClick={() => (ecrans ? aller(`/telephone/${ecrans}`) : setBientot(true))}>{manque > 0 ? `Il manque ${pluriel(manque, 'joueur')}` : 'Lancer la partie'}</Bouton>
-        {(l.partie || l.partiePurple || l.partieLoup) && <Bouton genre="sec" onClick={() => aller(`/telephone/${l.partieLoup ? 'loup-garou/' : l.partiePurple ? 'purple/' : ''}partie`)}>Reprendre la partie</Bouton>}
+        {(l.partie || l.partiePurple || l.partieLoup || l.partieAmbiance) && <Bouton genre="sec" onClick={() => aller(`/telephone/${l.partieLoup ? 'loup-garou/' : l.partiePurple ? 'purple/' : l.partieAmbiance ? `${l.partieAmbiance.jeu}/` : ''}partie`)}>Reprendre la partie</Bouton>}
       </div>
       <Bientot jeu={l.jeu} ouvert={bientot} fermer={() => setBientot(false)} />
     </div>

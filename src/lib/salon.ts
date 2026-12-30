@@ -9,6 +9,9 @@ import * as serveur from './serveur';
 type Etat = { code: string; salon: serveur.Salon | null; etat: 'charge' | 'ok' | 'perdu' | 'parti'; presents: Set<string> | null; bonjours: (serveur.Bonjour & { cle: number })[]; finLe: number | null };
 export const salonEnCours = creerMagasin<Etat>({ code: '', salon: null, etat: 'charge', presents: null, bonjours: [], finLe: null });
 
+/** La partie affichée par ce salon, quel que soit le jeu. */
+export const jeuEnCours = (s: serveur.Salon) => s.partie ?? s.purple ?? s.loup ?? s.ambiance ?? null;
+
 let canal: Awaited<ReturnType<typeof serveur.ecouterSalon>> | undefined;
 let tour = 0;
 let lecture = 0;
@@ -31,7 +34,7 @@ export async function relire() {
       else if (s.places.length < avant.places.length) sentir('depart');
     }
     // L'heure de fin est calculée ici, à partir du temps restant : l'horloge du téléphone peut être fausse.
-    const reste = (s.partie ?? s.purple ?? s.loup)?.reste ?? null;
+    const reste = jeuEnCours(s)?.reste ?? null;
     const neuve = reste === null ? null : Date.now() + reste;
     const { finLe } = salonEnCours.lire();
     salonEnCours.changer({ salon: s, etat: 'ok', finLe: neuve !== null && finLe !== null && Math.abs(neuve - finLe) < 900 ? finLe : neuve });
