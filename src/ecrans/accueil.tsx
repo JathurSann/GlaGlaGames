@@ -127,7 +127,7 @@ function Joueurs({ joueurs, changer }: { joueurs: Joueur[]; changer: (j: Joueur[
     <div className="bloc">
       <AnimatePresence initial={false}>
         {joueurs.map((j, i) => (
-          <motion.div key={j.emoji} className="sepa" style={{ overflow: 'hidden' }} initial={{ height: 0, opacity: 0 }} animate={{ height: 54, opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 480, damping: 38 }}>
+          <motion.div key={`${j.emoji}${joueurs.slice(0, i).filter((x) => x.emoji === j.emoji).length}`} className="sepa" style={{ overflow: 'hidden' }} initial={{ height: 0, opacity: 0 }} animate={{ height: 54, opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 480, damping: 38 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, height: 54, padding: '0 4px 0 16px' }}>
               <Avatar emoji={j.emoji} taille={38} />
               <input aria-label="Prénom" value={j.prenom} maxLength={20} style={{ flex: 1, height: 44 }} onChange={(e) => changer(joueurs.map((x, k) => (k === i ? { ...x, prenom: e.target.value } : x)))} onBlur={(e) => { if (!e.target.value.trim()) changer(joueurs.filter((_, k) => k !== i)); }} />

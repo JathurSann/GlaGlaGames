@@ -154,6 +154,22 @@ begin
     elu = case when cardinality(tetes) = 1 then tetes[1] end, egaux = case when cardinality(tetes) > 1 then tetes end where salon_id = p_salon;
 end $$;
 
+-- Le chasseur sorti seul tire aussitôt. Avec un narrateur, le village apprend d'abord qui sort.
+create or replace function public._lg_sortir(p_salon uuid, p_qui uuid[], p_phase text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare u public.loup; morts uuid[]; t uuid;
+begin
+  select * into u from public.loup where salon_id = p_salon;
+  if u.amour && p_qui then p_qui := p_qui || u.amour; end if;
+  with s as (update public.loup_joueurs set sorti = true where salon_id = p_salon and place = any (p_qui) and not sorti returning place, ordre, role)
+    select coalesce(array_agg(place order by array_position(p_qui, place)), '{}'), (array_agg(place) filter (where role = 'chasseur'))[1] into morts, t from s;
+  if not exists (select 1 from public.loup_joueurs where salon_id = p_salon and not sorti) then t := null; end if;
+  update public.loup set sortis = morts, tireur = t,
+    phase = case when t is not null and cardinality(morts) = 1 and u.narrateur is null then 'chasse' else p_phase end,
+    fin_le = case when t is not null and cardinality(morts) = 1 and u.narrateur is null then public._lg_delai_tir(t) end,
+    gagnant = case when t is null then public._lg_issue(p_salon) end
+    where salon_id = p_salon;
+end $$;
 -- ------------------------------------------------------------- Le maire
 create function public._lg_elire(p_salon uuid) returns void
 language plpgsql security definer set search_path = '' as $$
@@ -525,7 +541,7 @@ language sql stable security definer set search_path = '' as $$
     'voix', case when u.phase in ('resultat', 'mairie') then (select coalesce(jsonb_agg(jsonb_build_object('de', place, 'pour', cible) order by ordre), '[]'::jsonb)
       from public.loup_joueurs where salon_id = p_salon and fait and cible is not null and not sorti) end,
     'joueurs', (select jsonb_agg(jsonb_build_object('id', j.place, 'prenom', j.prenom, 'emoji', j.emoji, 'vu', j.vu,
-        'a_vote', u.phase in ('vote', 'election') and j.fait, 'cible', case when v.conteur and u.phase = 'recit' then j.cible end, 'sorti', j.sorti, 'parti', j.parti, 'score', coalesce(p.score, 0),
+        'a_vote', j.fait and (u.phase in ('vote', 'election') or v.conteur), 'cible', case when v.conteur and u.phase = 'recit' then j.cible end, 'sorti', j.sorti, 'parti', j.parti, 'score', coalesce(p.score, 0),
         'role', case when u.phase = 'fin' or j.sorti or v.tout then j.role end) order by j.ordre)
       from public.loup_joueurs j left join public.places p on p.id = j.place where j.salon_id = p_salon),
     'cartes', (select coalesce(jsonb_agg(jsonb_build_object('place', j.place, 'role', j.role, 'cible', j.cible, 'fait', j.fait,
