@@ -148,9 +148,29 @@ export async function seConnecter(email: string, motDePasse: string) {
   if (error) throw traduire(error);
 }
 const accueil = () => location.origin + import.meta.env.BASE_URL;
-export async function connexionGoogle() {
-  const { error } = await (await client()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: accueil() } });
+const GOOGLE = 'glaglagames-google';
+/**
+ * Part chez Google, puis revient à l'accueil du site. `lier` : l'invité devient un compte et garde ses parties.
+ * Il faut pour ça « Allow manual linking » dans Supabase, sinon on ouvre un compte à part.
+ */
+export async function connexionGoogle(lier: boolean) {
+  const { auth } = await client();
+  const options = { provider: 'google', options: { redirectTo: accueil() } } as const;
+  sessionStorage.setItem(GOOGLE, '1');
+  if (lier && (await auth.getSession()).data.session?.user.is_anonymous) {
+    await enregistrerProfil();
+    const { error } = await auth.linkIdentity(options);
+    if (!error) return;
+    if (error.code !== 'manual_linking_disabled') throw traduire(error);
+  }
+  const { error } = await auth.signInWithOAuth(options);
   if (error) throw traduire(error);
+}
+/** Vrai une seule fois, quand on revient de chez Google. */
+export function retourDeGoogle() {
+  const oui = sessionStorage.getItem(GOOGLE) !== null;
+  sessionStorage.removeItem(GOOGLE);
+  return oui;
 }
 let google: Promise<boolean> | undefined;
 /** Le bouton Google n'apparaît que lorsque la connexion Google est activée dans Supabase. */

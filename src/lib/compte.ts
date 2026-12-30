@@ -2,6 +2,7 @@ import { aller } from './chemin';
 import { local, type Groupe } from './local';
 import { creerMagasin } from './magasin';
 import * as serveur from './serveur';
+import { dire } from '../ui/calques';
 
 /** `invite` : pas de compte. Les points n'existent que côté serveur. */
 export const compte = creerMagasin<{ etat: 'charge' | 'invite' | 'compte'; email: string; attenteMail: string; profil: serveur.Profil | null }>({
@@ -75,8 +76,15 @@ export function supprimerGroupe(id: string) {
 }
 
 export async function demarrerCompte() {
-  // Un lien de mail périmé revient avec une erreur dans l'adresse.
-  if (location.hash.includes('error_code=')) aller('/nouveau-mot-de-passe', { remplacer: true, sens: 0 });
+  let google = false;
+  try { google = serveur.retourDeGoogle(); } catch { /* stockage bloqué */ }
+  const rate = /[#&?](error|error_code)=/.test(location.hash + location.search);
+  if (google && rate) {
+    // Ce compte Google existe déjà : on s'y connecte au lieu de le rattacher à l'invité.
+    if ((location.hash + location.search).includes('identity_already_exists')) return serveur.connexionGoogle(false).catch(() => {});
+    aller('/connexion', { remplacer: true, sens: 0 });
+    dire('La connexion avec Google n’a pas abouti', true);
+  } else if (rate) aller('/nouveau-mot-de-passe', { remplacer: true, sens: 0 });
   if (compte.lire().etat !== 'charge') return;
   try {
     const c = await serveur.client();
@@ -86,4 +94,8 @@ export async function demarrerCompte() {
     });
   } catch { /* hors ligne */ }
   await relireCompte();
+  if (google && !rate && compte.lire().etat === 'compte') {
+    aller('/profil', { remplacer: true, sens: 0 });
+    dire('Tu es connecté');
+  }
 }
