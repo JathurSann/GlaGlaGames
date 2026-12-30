@@ -1,4 +1,4 @@
-import { Beer, Bird, BookOpen, Check, ChevronRight, CircleHelp, Crosshair, DoorOpen, Dumbbell, Eye, FlameKindling, FlaskRound, Heart, HeartPulse, House, Layers, Medal, MessagesSquare, Moon, MoonStar, Music, PawPrint, Search, Share, Shield, Skull, Smile, Sprout, Sunrise, Timer, Trees, Trophy, VenetianMask, Volume2, Vote, type LucideIcon } from 'lucide-react';
+import { Beer, Bird, BookOpen, Check, ChevronRight, CircleHelp, Crosshair, DoorOpen, Dumbbell, Eye, FlameKindling, FlaskRound, Heart, HeartPulse, House, Layers, Medal, MessagesSquare, Moon, MoonStar, Music, PawPrint, Search, Share, Shield, Skull, Smile, Sprout, Sunrise, Timer, Trees, Trophy, VenetianMask, Vote, type LucideIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { local } from '../../lib/local';
@@ -7,9 +7,8 @@ import { sentir } from '../../lib/sensations';
 import { Avatar, Bloc, Bouton, Etiquette, IconeJeu, Ligne, Nav, Rond, Segments, Titre, useCompteur } from '../../ui/base';
 import { dire, Feuille } from '../../ui/calques';
 import { Compteur, Etape, Gorgee, type Tete } from '../undercover/pieces';
-import { et, ouvre, toutLeTexte } from './phrases';
+import { et, toutLeTexte } from './phrases';
 import { aGagne, conseil, estLoup, maxLoups, MIN, POUVOIRS, regler, villageois, type Dit, type Gagnant, type Pouvoir, type Reglages, type Role } from './regles';
-import { parler, seTaire, useVoix } from './voix';
 
 export type Joueur = Tete & { id: string; role: Role | null; sorti: boolean; parti?: boolean };
 type Connu = Joueur & { role: Role };
@@ -94,12 +93,12 @@ function PageRoles({ r: garde, n, changer, fermer }: { r: Reglages; n: number; c
 const ICONES = { nuit: MoonStar, jour: Sunrise, maire: Medal, debat: MessagesSquare, vote: Vote, fin: Trophy } as const;
 /** Le texte entre accolades change d'une partie à l'autre : il est en rose. */
 export const marquer = (t: string) => t.split(/[{}]/).map((x, i) => (i % 2 ? <span key={i} className="rose">{x}</span> : x));
-function PageTexte({ r, voix, fermer }: { r: Reglages; voix?: boolean; fermer: () => void }) {
+function PageTexte({ r, ecrans, fermer }: { r: Reglages; ecrans: boolean; fermer: () => void }) {
   return (
     <Etape cle="texte">
       <Nav titre="Le texte à lire" versRetour={fermer} />
       <p className="sous" style={{ margin: '18px auto 0', maxWidth: 330 }}>L’app l’affiche phrase par phrase, avec les bons prénoms en rose.</p>
-      {toutLeTexte(r, !voix).map(({ titre, role, phrases }) => { const I = role in ICONES ? ICONES[role as keyof typeof ICONES] : ROLES[role as Role].icone; return (
+      {toutLeTexte(r, ecrans).map(({ titre, role, phrases }) => { const I = role in ICONES ? ICONES[role as keyof typeof ICONES] : ROLES[role as Role].icone; return (
         <section key={titre} style={{ marginTop: 26 }}>
           <h2 className="titre-texte"><I className="rose" size={20} strokeWidth={1.8} />{titre}</h2>
           <Bloc>{phrases.map(({ si, dit }) => <p key={dit} className="sepa phrase">{si && <span className="gris">{si}{si === 'Ensuite' ? ', ' : ' : '}</span>}{marquer(dit)}</p>)}</Bloc>
@@ -111,20 +110,18 @@ function PageTexte({ r, voix, fermer }: { r: Reglages; voix?: boolean; fermer: (
 }
 
 type Personne = Tete & { id: string };
-/** Les réglages gardés sur le téléphone, ou ceux conseillés pour ce nombre de joueurs. Il faut quelqu'un de plus pour raconter. */
+/** Les réglages gardés sur le téléphone, ou ceux conseillés pour ce nombre de joueurs. Dès qu'on est assez, quelqu'un raconte d'office. */
 function depart(total: number, narrateurs: Personne[], defaut?: string): Reglages {
   const { loup: g, sansAlcool } = local.lire();
-  const narrateur = total <= MIN || g?.narrateur === null ? null : (narrateurs.find((x) => x.id === g?.narrateur) ?? narrateurs.find((x) => x.id === defaut) ?? narrateurs[0])?.id ?? null;
+  const narrateur = total <= MIN ? null : (narrateurs.find((x) => x.id === g?.narrateur) ?? narrateurs.find((x) => x.id === defaut) ?? narrateurs[0])?.id ?? null;
   const n = total - (narrateur ? 1 : 0);
   return regler({ ...conseil(n), ...(g?.n === n && g), narrateur, minutes: g?.minutes ?? 4, compte: g?.compte ?? (sansAlcool ? 'points' : 'gorgees') }, n);
 }
-/** `voix` : la partie se joue sur un seul téléphone, qui peut raconter la nuit à voix haute. `narrateurs` : ceux qui peuvent raconter. */
-export function Options({ total, narrateurs, defaut, versRetour, lancer, attend, voix }: { total: number; narrateurs: Personne[]; defaut?: string; versRetour: string; lancer: (r: Reglages) => void; attend?: boolean; voix?: boolean }) {
+/** `seul` : la partie se joue sur un seul téléphone, il y a donc toujours un narrateur. `narrateurs` : ceux qui peuvent raconter. */
+export function Options({ total, narrateurs, defaut, versRetour, lancer, attend, seul }: { total: number; narrateurs: Personne[]; defaut?: string; versRetour: string; lancer: (r: Reglages) => void; attend?: boolean; seul?: boolean }) {
   const [brut, setBrut] = useState(() => depart(total, narrateurs, defaut));
   const [page, setPage] = useState<'regles' | 'roles' | 'qui' | 'texte' | null>(null);
   const [qui, setQui] = useState('');
-  const parle = useVoix();
-  useEffect(() => seTaire, []);
   // Le narrateur est parti du salon pendant les réglages : l'hôte prend le relais.
   const conteur = brut.narrateur ? narrateurs.find((x) => x.id === brut.narrateur) ?? narrateurs.find((x) => x.id === defaut) ?? narrateurs[0] : undefined;
   const n = total - (conteur ? 1 : 0);
@@ -136,7 +133,7 @@ export function Options({ total, narrateurs, defaut, versRetour, lancer, attend,
   const fermer = () => setPage(null);
   if (page === 'regles') return <Regles fermer={fermer} />;
   if (page === 'roles') return <PageRoles r={r} n={n} changer={changer} fermer={fermer} />;
-  if (page === 'texte') return <PageTexte r={r} voix={voix} fermer={fermer} />;
+  if (page === 'texte') return <PageTexte r={r} ecrans={!seul} fermer={fermer} />;
   if (page === 'qui') { const elu = narrateurs.find((x) => x.id === qui); return (
     <Etape cle="qui">
       <Nav titre="Narrateur" versRetour={fermer} />
@@ -154,14 +151,13 @@ export function Options({ total, narrateurs, defaut, versRetour, lancer, attend,
         <div><h1 style={{ fontSize: 24, lineHeight: '28px', fontWeight: 600, letterSpacing: '-.016em' }}>Vous êtes {total}</h1><p className="petit">{conteur ? `${n} jouent, 1 raconte` : 'Tout le monde joue'}</p></div>
       </div>
       <Etiquette>Qui raconte la nuit ?</Etiquette>
-      <Segments choix={[['oui', 'Un narrateur'], ['non', voix ? 'La voix' : 'Personne']]} valeur={conteur ? 'oui' : 'non'} changer={(v) => (v === 'non' ? raconter(null) : total <= MIN ? dire(`Il faut être ${MIN + 1} : ${MIN} joueurs, et quelqu’un pour raconter`) : raconter((narrateurs.find((x) => x.id === defaut) ?? narrateurs[0]).id))} />
-      <p className="note">{conteur ? (voix ? `${conteur.prenom} garde le téléphone, lit le texte et ne joue pas.` : `${conteur.prenom} lit le texte et fait avancer la nuit, sans jouer.`) : voix ? 'Le téléphone lit les phrases tout seul, le son monté.' : 'Tout le monde joue. La nuit, chacun répond sur son écran.'}</p>
-      {conteur ? <div style={{ marginTop: 12 }}><Bloc>
+      {!seul && <Segments choix={[['oui', 'Un narrateur'], ['non', 'Personne']]} valeur={conteur ? 'oui' : 'non'} changer={(v) => (v === 'non' ? raconter(null) : total <= MIN ? dire(`Il faut être ${MIN + 1} : ${MIN} joueurs, et quelqu’un pour raconter`) : raconter((narrateurs.find((x) => x.id === defaut) ?? narrateurs[0]).id))} />}
+      {!seul && <p className="note">{conteur ? `${conteur.prenom} lit le texte et fait avancer la nuit, sans jouer.` : 'Tout le monde joue. La nuit, chacun répond sur son écran.'}</p>}
+      {conteur && <div style={{ marginTop: seul ? 0 : 12 }}><Bloc>
         <button type="button" className="ligne" onClick={() => { setQui(conteur.id); setPage('qui'); }}><Avatar emoji={conteur.emoji} photo={conteur.photo} taille={30} /><span className="fl">Narrateur</span><span className="gris coupe" style={{ maxWidth: '40%' }}>{conteur.prenom}</span><ChevronRight className="gris chevron" size={19} /></button>
         <Ligne icone={BookOpen} chevron onClick={() => setPage('texte')}>Le texte à lire</Ligne>
-      </Bloc></div> : voix && <div style={{ marginTop: 12 }}><Bloc>
-        <div className="ligne" style={{ paddingRight: 8 }}><Volume2 size={22} strokeWidth={1.8} /><span className="fl" style={{ whiteSpace: 'normal' }}>{parle === false ? 'Pas de voix française ici : quelqu’un devra lire à voix haute' : 'La voix du téléphone'}</span>{parle !== false && <button type="button" className="lien presse" style={{ flex: 'none' }} disabled={!parle} onClick={() => { parler(ouvre('fermer', { tour: 1, seul: false, fille: false, voix: true })); dire('Pas de son ? Enlève le mode silencieux'); }}>Écouter</button>}</div>
       </Bloc></div>}
+      {seul && conteur && <p className="note">{conteur.prenom} garde le téléphone, lit le texte et ne joue pas.</p>}
       <Etiquette>La partie</Etiquette>
       <Bloc>
         <Ligne icone={Layers} valeur={<span className="combien">{[pluriel(r.loups, 'loup'), pouvoirs && pluriel(pouvoirs, 'pouvoir')].filter(Boolean).join(', ')}</span>} chevron onClick={() => setPage('roles')}>Rôles</Ligne>

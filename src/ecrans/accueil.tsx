@@ -151,7 +151,8 @@ export function Telephone() {
   const l = local.utiliser();
   const [bientot, setBientot] = useState(false);
   const joueurs = l.joueurs.length ? l.joueurs : [{ prenom: l.prenom, emoji: l.emoji }];
-  const { min, chemin: ecrans } = jeuDe(l.jeu);
+  const { min: enSalon, minSeul, chemin: ecrans } = jeuDe(l.jeu);
+  const min = minSeul ?? enSalon;
   const manque = min - joueurs.length;
   const changer = (j: Joueur[]) => local.changer({ joueurs: j });
   return (
@@ -161,7 +162,7 @@ export function Telephone() {
       <Joueurs joueurs={joueurs} changer={changer} />
       <div style={{ marginTop: 12 }}><CarteJeu nom={l.jeu} changer={() => aller('/telephone/jeux')} /></div>
       <div className="pousse">
-        {manque > 0 && <p className="petit" style={{ textAlign: 'center' }}>Il faut être {min} pour jouer à {l.jeu}.</p>}
+        {manque > 0 && <p className="petit" style={{ textAlign: 'center' }}>Il faut être {min} pour jouer à {l.jeu}{minSeul ? ', avec quelqu’un qui raconte' : ''}.</p>}
         <Bouton desactive={manque > 0} onClick={() => (ecrans ? aller(`/telephone/${ecrans}`) : setBientot(true))}>{manque > 0 ? `Il manque ${pluriel(manque, 'joueur')}` : 'Lancer la partie'}</Bouton>
         {(l.partie || l.partiePurple || l.partieLoup || l.partieAmbiance) && <Bouton genre="sec" onClick={() => aller(`/telephone/${l.partieLoup ? 'loup-garou/' : l.partiePurple ? 'purple/' : l.partieAmbiance ? `${l.partieAmbiance.jeu}/` : ''}partie`)}>Reprendre la partie</Bouton>}
       </div>

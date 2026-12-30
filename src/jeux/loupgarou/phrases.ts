@@ -5,8 +5,8 @@ export const et = (noms: string[]) => (noms.length < 2 ? noms.join('') : `${noms
 const marque = (noms: string[]) => et(noms.map((n) => `{${n}}`));
 export const sansMarque = (t: string) => t.replace(/[{}]/g, '');
 
-/** `sauvage` : l'enfant sauvage a pu devenir loup. `ecrans` : chacun a son téléphone. `voix` : c'est le téléphone qui parle, personne ne peut toucher les épaules à sa place. */
-export type Contexte = { tour: number; seul: boolean; fille: boolean; sauvage?: boolean; ecrans?: boolean; voix?: boolean };
+/** `sauvage` : l'enfant sauvage a pu devenir loup. `ecrans` : chacun a son téléphone. */
+export type Contexte = { tour: number; seul: boolean; fille: boolean; sauvage?: boolean; ecrans?: boolean };
 type Appel = 'fermer' | 'voleur' | 'cupidon' | 'amoureux' | 'sauvage' | 'voyante' | 'renard' | 'salvateur' | 'loups' | 'blanc' | 'sorciere' | 'flute' | 'charmes' | 'corbeau' | 'singe' | 'lever';
 
 export function ouvre(m: Appel, c: Contexte): string {
@@ -15,26 +15,26 @@ export function ouvre(m: Appel, c: Contexte): string {
     case 'voleur': return 'Voleur, ouvre les yeux. Regarde les deux cartes du milieu. Tu peux en prendre une, ou garder la tienne.';
     case 'cupidon': return 'Cupidon, ouvre les yeux. Choisis les deux joueurs qui vont s’aimer.';
     case 'amoureux': return c.ecrans ? 'Ouvrez tous les yeux et regardez votre téléphone. Si vous êtes amoureux, il vous le dit. Gardez-le pour vous.'
-      : c.voix ? 'Les amoureux, ouvrez les yeux et regardez-vous.' : 'Je touche l’épaule des deux amoureux. Ouvrez les yeux, et regardez-vous.';
+      : 'Je touche l’épaule des deux amoureux. Ouvrez les yeux, et regardez-vous.';
     case 'voyante': return 'Voyante, ouvre les yeux. Choisis un joueur, et regarde sa carte.';
     case 'loups': return (c.seul ? 'Loup-garou, ouvre les yeux. Sans un bruit, choisis ta victime.' : `Loups-garous, ouvrez les yeux${c.tour > 1 ? '' : ' et reconnaissez-vous'}. Sans un mot, choisissez votre victime.`) + (c.sauvage && c.tour > 1 ? ' Enfant sauvage, si ton modèle n’est plus là, réveille-toi avec eux.' : '') + (c.fille ? ' Petite fille, à toi de voir si tu oses.' : '');
     case 'sorciere': return 'Sorcière, ouvre les yeux. Voici la victime des loups. Tu peux la sauver, empoisonner quelqu’un, ou ne rien faire.';
     case 'sauvage': return 'Enfant sauvage, ouvre les yeux. Choisis la personne que tu prends pour modèle.';
-    case 'renard': return `Renard, ouvre les yeux. ${c.voix ? 'Désigne trois joueurs, et vois si ça sent le loup.' : 'Désigne trois joueurs. Je te dirai si ça sent le loup.'}`;
+    case 'renard': return `Renard, ouvre les yeux. Désigne trois joueurs. Je te dirai si ça sent le loup.`;
     case 'salvateur': return 'Salvateur, ouvre les yeux. Qui veux-tu protéger cette nuit ?';
     case 'blanc': return 'Loup blanc, ouvre les yeux. Un loup de trop dans ta meute ? C’est le moment.';
     case 'flute': return 'Joueur de flûte, ouvre les yeux. Choisis les deux joueurs à charmer.';
     case 'charmes': return c.ecrans ? 'Ouvrez tous les yeux et regardez votre téléphone. Il vous dit si vous êtes sous le charme.'
-      : c.voix ? 'Vous qui êtes sous le charme, ouvrez les yeux et reconnaissez-vous.' : 'Je touche l’épaule de ceux que la flûte tient. Ouvrez les yeux, et reconnaissez-vous.';
+      : 'Je touche l’épaule de ceux que la flûte tient. Ouvrez les yeux, et reconnaissez-vous.';
     case 'corbeau': return 'Corbeau, ouvre les yeux. Sur qui jettes-tu le doute ?';
     case 'singe': return 'Singe savant, ouvre les yeux. Veux-tu retourner des cartes cette nuit ?';
-    case 'lever': return c.voix ? 'Le jour se lève. Ouvrez tous les yeux.' : 'Le jour se lève.';
+    case 'lever': return 'Le jour se lève.';
   }
 }
 export function ferme(m: Appel | undefined, c: Contexte): string {
   switch (m) {
     case 'voleur': return 'Voleur, referme les yeux.';
-    case 'cupidon': return c.voix ? 'Cupidon, touche l’épaule des deux amoureux, puis referme les yeux.' : 'Cupidon, referme les yeux.';
+    case 'cupidon': return 'Cupidon, referme les yeux.';
     case 'amoureux': return c.ecrans ? 'Tout le monde referme les yeux.' : 'Les amoureux, refermez les yeux.';
     case 'voyante': return 'Voyante, referme les yeux.';
     case 'loups': return c.seul ? 'Loup-garou, referme les yeux et rendors-toi, le ventre plein.' : 'Loups-garous, refermez les yeux et rendormez-vous, le ventre plein.';
@@ -43,7 +43,7 @@ export function ferme(m: Appel | undefined, c: Contexte): string {
     case 'renard': return 'Renard, referme les yeux.';
     case 'salvateur': return 'Salvateur, referme les yeux.';
     case 'blanc': return 'Loup blanc, referme les yeux.';
-    case 'flute': return c.voix ? 'Joueur de flûte, touche l’épaule de ceux que tu charmes, puis referme les yeux.' : 'Joueur de flûte, referme les yeux.';
+    case 'flute': return 'Joueur de flûte, referme les yeux.';
     case 'charmes': return c.ecrans ? 'Tout le monde referme les yeux.' : 'Vous qui êtes sous le charme, refermez les yeux.';
     case 'corbeau': return 'Corbeau, referme les yeux.';
     case 'singe': return 'Singe savant, referme les yeux.';

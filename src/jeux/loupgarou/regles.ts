@@ -3,7 +3,7 @@ export type Role = 'loup' | 'village' | 'voyante' | 'sorciere' | 'chasseur' | 'c
   | 'salvateur' | 'ancien' | 'idiot' | 'bouc' | 'flute' | 'corbeau' | 'renard' | 'sauvage' | 'blanc' | 'colosse' | 'singe';
 export type Pouvoir = Exclude<Role, 'loup' | 'village'>;
 export type Gagnant = 'village' | 'loups' | 'amoureux' | 'flute' | 'blanc' | 'personne';
-/** `narrateur` : en salon, la place de celui qui raconte ; sur un seul téléphone, son prénom. Null : personne, ou la voix du téléphone. */
+/** `narrateur` : en salon, la place de celui qui raconte ; sur un seul téléphone, son prénom. Null : personne, en salon seulement. */
 export type Reglages = { loups: number; minutes: number; compte: 'gorgees' | 'points'; maire: boolean; narrateur: string | null } & Record<Pouvoir, boolean>;
 
 export const MIN = 5;
@@ -48,7 +48,7 @@ export const pointsDe = (g: Gagnant) => ({ village: 1, loups: 2, amoureux: 3, fl
 
 // ------------------------------------------------------------- Partie sur un seul téléphone
 export type Joueur = { id: string; prenom: string; emoji: string; role: Role; sorti: boolean };
-/** Les moments de la nuit, dans l'ordre où la voix les appelle. */
+/** Les moments de la nuit, dans l'ordre où le narrateur les appelle. */
 export type Moment = 'fermer' | 'voleur' | 'cupidon' | 'amoureux' | 'sauvage' | 'voyante' | 'carte' | 'renard' | 'flair' | 'salvateur' | 'loups' | 'blanc' | 'sorciere' | 'flute' | 'charmes' | 'corbeau' | 'singe' | 'lever';
 export type Partie = {
   reglages: Reglages;
@@ -234,5 +234,3 @@ export function apres(p: Partie, maintenant: number): Partie {
 export const uneMinute = (p: Partie, maintenant: number): Partie => ({ ...p, finLe: Math.max(p.finLe ?? 0, maintenant) + 60e3 });
 /** Le village élit son maire, ou le maire sorti choisit la suite. */
 export const elire = (p: Partie, qui: string, maintenant: number): Partie => (p.phase === 'election' ? { ...p, maire: qui, phase: 'mairie' } : apres({ ...p, maire: qui }, maintenant));
-/** Ce que chacun sait des loups qui restent. Avec le voleur ou l'enfant sauvage, personne ne sait combien sont en jeu. */
-export const loupsConnus = (p: Partie) => (p.reglages.voleur || p.reglages.sauvage ? null : enJeu(p).filter((j) => estLoup(j.role)).length);
