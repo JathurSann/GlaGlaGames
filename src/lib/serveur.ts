@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { CleJeu, JoueurAmbiance, Reglages as ReglagesAmbiance, Table as TableAmbiance } from '../jeux/ambiance/regles';
 import type { Gagnant as GagnantLoup, Reglages as ReglagesLoup, Role as RoleLoup } from '../jeux/loupgarou/regles';
 import type { Reglages as ReglagesPurple, JoueurPurple, Table } from '../jeux/purple/regles';
 import type { Gagnant, Reglages, Role } from '../jeux/undercover/regles';
@@ -55,7 +56,7 @@ const moi = () => { const { prenom, emoji } = local.lire(); return { p_prenom: p
 
 // ------------------------------------------------------------- Salons
 export type Place = { id: string; prenom: string; emoji: string; photo: string | null; photo_masquee: boolean; avec_telephone: boolean; hote: boolean; moi: boolean };
-export type Salon = { id: string; code: string; jeu: string; statut: 'attente' | 'en_cours' | 'ferme'; version: number; je_suis_hote: boolean; hote_absent: boolean; places: Place[]; partie: PartieSalon | null; purple?: PurpleSalon | null; loup?: LoupSalon | null };
+export type Salon = { id: string; code: string; jeu: string; statut: 'attente' | 'en_cours' | 'ferme'; version: number; je_suis_hote: boolean; hote_absent: boolean; places: Place[]; partie: PartieSalon | null; purple?: PurpleSalon | null; loup?: LoupSalon | null; ambiance?: AmbianceSalon | null };
 export type Entree = 'ok' | 'introuvable' | 'ferme' | 'plein' | 'en_cours' | 'trop_essais' | `meme_prenom:${string}`;
 
 export const creerSalon = (jeu: string) => appeler<string>('creer_salon', { ...moi(), p_jeu: jeu });
@@ -130,6 +131,18 @@ export const loup = {
   avancer: (salon: string, tour: number, de: PhaseLoup) => appeler<void>('loup_avancer', { p_salon: salon, p_tour: tour, p_de: de }),
   minute: (salon: string) => appeler<void>('loup_minute', { p_salon: salon }),
   temps: (salon: string) => appeler<void>('loup_temps', { p_salon: salon }),
+};
+
+// ------------------------------------------------------------- Je n'ai jamais, Tu préfères, Action ou vérité
+/** `reste` et `duree` : le temps pour répondre, ou avant que l'hôte puisse passer le tour. `nombre` : combien l'ont fait, même si les prénoms restent cachés. */
+export type AmbianceSalon = TableAmbiance<JoueurAmbiance & { ici: boolean; a_repondu: boolean }> & { id: string; reste: number | null; duree: number; nombre: number | null; comptee: boolean };
+export const ambiance = {
+  lancer: (salon: string, jeu: CleJeu, reglages: ReglagesAmbiance) => appeler<void>('ambiance_lancer', { p_salon: salon, p_jeu: jeu, p_reglages: reglages }),
+  repondre: (place: string, coup: number, reponse: string) => appeler<void>('ambiance_repondre', { p_place: place, p_coup: coup, p_reponse: reponse }),
+  jouer: (place: string, coup: number, action: string) => appeler<void>('ambiance_jouer', { p_place: place, p_coup: coup, p_action: action }),
+  avancer: (salon: string, coup: number, action: 'voir' | 'suite' | 'changer' | 'sauter') => appeler<void>('ambiance_avancer', { p_salon: salon, p_coup: coup, p_action: action }),
+  temps: (salon: string) => appeler<void>('ambiance_temps', { p_salon: salon }),
+  terminer: (salon: string) => appeler<void>('ambiance_terminer', { p_salon: salon }),
 };
 
 export type Bonjour = { emoji: string; place: string };

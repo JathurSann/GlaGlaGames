@@ -15,7 +15,7 @@ export function OptionsTelephone() {
   const assez = joueurs.length >= MIN;
   useEffect(() => { if (!assez) aller('/telephone', { remplacer: true, sens: -1 }); }, [assez]);
   if (!assez) return null;
-  return <Options n={joueurs.length} versRetour="/telephone" lancer={(r) => { commencerEau(r.compte); local.changer({ partiePurple: distribuer(joueurs, r), partie: null, partieLoup: null }); aller(ICI, { remplacer: true }); }} />;
+  return <Options n={joueurs.length} versRetour="/telephone" lancer={(r) => { commencerEau(r.compte); local.changer({ partiePurple: distribuer(joueurs, r), partie: null, partieLoup: null, partieAmbiance: null }); aller(ICI, { remplacer: true }); }} />;
 }
 
 export function PartieTelephone() {

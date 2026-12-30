@@ -415,3 +415,58 @@ input[type='range'] { flex: 1; height: 44px; accent-color: var(--marque) }
 .page:has(.nuit) .pousse.colle::before { background: linear-gradient(transparent, #0b0207 24px) }
 @media (max-width: 350px) { .grille-tetes .tete > .avatar { zoom: .86 } .grille-tetes .place { font-size: 14px } .quoi { font-size: 12px; letter-spacing: -.03em } }
 @media (max-height: 640px) { .grille-tetes { padding: 14px 4px 12px; gap: 12px 0 } .h1.plus-petit { font-size: 28px; line-height: 32px } .image svg { width: 90px; height: 90px } .duel button { min-height: 120px } }
+
+/* ---------- Je n'ai jamais, Tu préfères, Action ou vérité ---------- */
+.temps-barre { margin-top: 12px; height: 6px; border-radius: 3px; background: var(--gris); overflow: hidden; flex: none }
+.temps-barre i { display: block; height: 100%; border-radius: 3px; background: var(--marque); transform-origin: left; transition: transform .3s linear }
+.temps-barre i[data-urgent] { background: var(--lien) }
+.temps-vide { height: 12px; flex: none }
+/* La carte prend la place libre : elle rétrécit sur les petits écrans. */
+.carte-phrase { position: relative; flex: 1 1 0; min-height: 236px; max-height: 420px; margin-top: 18px; border-radius: 40px; padding: 28px; display: flex; flex-direction: column }
+.carte-phrase[data-basse] { min-height: 210px; max-height: 272px; margin-top: 0 }
+.carte-intro { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 19px; font-weight: 600 }
+.carte-phrase h1 { margin: auto 0; font-size: var(--taille); line-height: 1.12; font-weight: 600; letter-spacing: -.025em; text-wrap: balance; overflow-wrap: break-word }
+.changer { position: absolute; right: 20px; top: 28px; width: 44px; height: 44px; border-radius: 50%; background: rgba(0, 0, 0, .12); display: flex; align-items: center; justify-content: center }
+.changer[data-sec] { right: 0; top: 0; background: var(--gris) }
+.attend { min-height: 50px; display: flex; align-items: center; justify-content: center; text-align: center; text-wrap: balance }
+.consigne { margin-top: 16px; font-size: 17px; line-height: 22px; letter-spacing: -.01em }
+.grands { display: flex; gap: 10px }
+.grands .bouton { min-height: 64px }
+.tu-preferes { position: relative; margin: 12px 0; height: 44px; display: flex; align-items: center; justify-content: center; flex: none }
+.tu-preferes h1 { font-size: 28px; font-weight: 600; letter-spacing: -.02em }
+.temps-vide + .tu-preferes { margin-top: 0 }
+.deux-choix { flex: 1 1 0; min-height: 270px; max-height: 474px; display: flex; flex-direction: column; gap: 18px; position: relative }
+.un-choix { flex: 1; width: 100%; border-radius: 40px; padding: 24px; color: #fff; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 32px; line-height: 36px; font-weight: 600; letter-spacing: -.025em; text-wrap: balance }
+.ou { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px; border-radius: 50%; background: var(--fond); display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 600; pointer-events: none; z-index: 1 }
+.rappel { border-radius: 26px; padding: 16px 20px 18px; font-size: 19px; line-height: 24px; font-weight: 600; text-align: center; text-wrap: balance; flex: none }
+.bloc-tetes { margin-top: 12px; padding: 16px 8px 18px }
+.bloc-tetes h2 { font-size: 17px; line-height: 23px; margin-bottom: 14px; font-weight: 600; text-align: center }
+.tetes { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 6px }
+.tetes .place { width: 74px; font-size: 15px }
+.image-seule { margin-top: 36px; display: flex; justify-content: center; flex: none }
+.gros-nombre { margin-top: 24px; padding: 28px 12px 30px; text-align: center }
+.gros-nombre div { font-size: 44px; line-height: 104px; font-weight: 600; letter-spacing: -.02em; color: var(--texte2) }
+.gros-nombre b { font-size: 104px; font-weight: 600; letter-spacing: -.05em; color: var(--texte) }
+.gros-nombre p { margin-top: 8px; color: var(--texte2) }
+.camp { min-height: 110px; border-radius: 36px; padding: 20px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; flex: none }
+.camp h2 { font-size: 24px; line-height: 28px; font-weight: 600; letter-spacing: -.02em; text-wrap: balance }
+.camp p { font-size: 15px; line-height: 19px; font-weight: 600; text-wrap: balance }
+.camp .votants .avatar { border-color: rgba(0, 0, 0, .25); background-clip: padding-box }
+.grille-main { margin-top: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 0; padding: 16px 6px 14px }
+.grille-main[data-serre] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 0 }
+.deux-petits { display: flex; gap: 10px; margin-bottom: 12px; flex: none }
+.deux-petits div { flex: 1; min-width: 0; min-height: 96px; border-radius: 26px; color: #fff; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; font-size: 16px; line-height: 19px; font-weight: 600; text-wrap: balance }
+.ligne-choix { min-height: 54px; gap: 10px; padding: 0 10px 0 16px }
+.fleche { width: 60px; height: 44px; border-radius: 22px; background: var(--gris); display: flex; align-items: center; justify-content: center; flex: none }
+.tire { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px 0 }
+.tire .h1 { margin: 28px 0 8px; max-width: 330px }
+.action-verite { display: flex; gap: 12px }
+.action-verite button { flex: 1; height: clamp(150px, 26dvh, 216px); border-radius: 36px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px }
+.action-verite b { font-size: 28px; line-height: 32px; font-weight: 600; letter-spacing: -.02em }
+.action-verite span { font-size: 15px; line-height: 18px; font-weight: 600 }
+.note-changer { font-size: 16px; line-height: 21px; color: var(--texte); text-wrap: balance }
+.pousse .lien { text-align: center; text-wrap: balance }
+.qui-joue { display: flex; align-items: center; gap: 14px; flex: none }
+.qui-joue h1 { flex: 1; min-width: 0; font-size: 24px; line-height: 28px; font-weight: 600; letter-spacing: -.016em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+@media (max-height: 700px) { .un-choix { font-size: 26px; line-height: 30px; padding: 16px; border-radius: 32px } .carte-phrase { padding: 20px; border-radius: 32px } .carte-phrase h1 { font-size: calc(var(--taille) * .84) } .changer:not([data-sec]) { right: 14px; top: 20px } .tire .avatar { zoom: .72 } .grille-main { padding: 12px 6px 10px; gap: 10px 0 }  .carte-phrase[data-basse] { min-height: 164px; padding-block: 12px } .carte-phrase[data-basse] .changer { top: 12px } .consigne { margin-top: 10px } .grille-main { margin-top: 10px } .image-seule { zoom: .8 } }
+@media (max-height: 640px) { .carte-phrase { min-height: 180px } .note-changer { display: none } .action-verite button { height: 140px; border-radius: 30px; gap: 6px } .action-verite svg { width: 48px; height: 48px } .qui-joue .avatar { zoom: .8 } .qui-joue + .carte-phrase { margin-top: 10px } }

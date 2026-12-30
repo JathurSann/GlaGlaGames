@@ -6,6 +6,9 @@ import { Alcool, Bienvenue, Connexion, CreerCompte, MotDePasseOublie, NouveauMot
 import { Photo, Scanner } from './ecrans/images';
 import { Aide, Classement, Confidentialite, Ecrire, Installer, ModifierProfil, Parties, PauseEau, Profil, Reglages, Supprimer } from './ecrans/profil';
 import { MemePrenom, PartieEnCours, Rejoindre, Salon, SalonComplet, SalonFerme, SalonJeux, Signaler } from './ecrans/salon';
+import { OptionsSalon as AmbianceOptionsSalon, PartieSalon as AmbianceSalon } from './jeux/ambiance/salon';
+import { OptionsTelephone as AmbianceOptionsTelephone, PartieTelephone as AmbianceTelephone } from './jeux/ambiance/telephone';
+import { NOMS, type CleJeu } from './jeux/ambiance/regles';
 import { OptionsSalon, PartieSalon, useSuivrePartie } from './jeux/undercover/salon';
 import { OptionsTelephone, PartieTelephone } from './jeux/undercover/telephone';
 import { OptionsSalon as LoupOptionsSalon, PartieSalon as LoupSalon } from './jeux/loupgarou/salon';
@@ -25,6 +28,8 @@ const ONGLETS = ['/', '/rejoindre', '/profil'];
 /** Écrans ouverts avant d'avoir donné son prénom. */
 const LIBRES = ['/bienvenue', '/prenom', '/alcool', '/connexion', '/mot-de-passe-oublie', '/nouveau-mot-de-passe', '/confidentialite', '/photo'];
 
+const estAmbiance = (nom: string): nom is CleJeu => nom in NOMS;
+
 function ecran(c: string): ReactNode {
   const [a = '', b = '', d = '', e = ''] = c.split('?')[0].split('/').slice(1);
   switch (a) {
@@ -36,7 +41,7 @@ function ecran(c: string): ReactNode {
     case 'connexion': return <Connexion />;
     case 'mot-de-passe-oublie': return <MotDePasseOublie />;
     case 'nouveau-mot-de-passe': return <NouveauMotDePasse />;
-    case 'telephone': return b === 'jeux' ? <TelephoneJeux /> : b === 'undercover' ? <OptionsTelephone /> : b === 'purple' ? (d === 'partie' ? <PurpleTelephone /> : <PurpleOptionsTelephone />) : b === 'loup-garou' ? (d === 'partie' ? <LoupTelephone /> : <LoupOptionsTelephone />) : b === 'partie' ? <PartieTelephone /> : <Telephone />;
+    case 'telephone': return b === 'jeux' ? <TelephoneJeux /> : b === 'undercover' ? <OptionsTelephone /> : b === 'purple' ? (d === 'partie' ? <PurpleTelephone /> : <PurpleOptionsTelephone />) : b === 'loup-garou' ? (d === 'partie' ? <LoupTelephone /> : <LoupOptionsTelephone />) : estAmbiance(b) ? (d === 'partie' ? <AmbianceTelephone jeu={b} /> : <AmbianceOptionsTelephone jeu={b} />) : b === 'partie' ? <PartieTelephone /> : <Telephone />;
     case 'groupe': return b === 'nouveau' ? <GroupeCreer /> : <UnGroupe id={b} />;
     case 'rejoindre': return <Rejoindre />;
     case 'r': return <Rejoindre codeRecu={b} />;
@@ -45,7 +50,7 @@ function ecran(c: string): ReactNode {
     case 'salon-complet': return <SalonComplet />;
     case 'salon-ferme': return <SalonFerme />;
     case 'partie-en-cours': return <PartieEnCours code={nettoyerCode(b)} />;
-    case 'salon': return d === 'jeux' ? <SalonJeux code={b} /> : d === 'undercover' ? <OptionsSalon code={b} /> : d === 'purple' ? (e === 'partie' ? <PurpleSalon code={b} /> : <PurpleOptionsSalon code={b} />) : d === 'loup-garou' ? (e === 'partie' ? <LoupSalon code={b} /> : <LoupOptionsSalon code={b} />) : d === 'partie' ? <PartieSalon code={b} /> : d === 'signaler' ? <Signaler code={b} place={e} /> : <Salon code={b} />;
+    case 'salon': return d === 'jeux' ? <SalonJeux code={b} /> : d === 'undercover' ? <OptionsSalon code={b} /> : d === 'purple' ? (e === 'partie' ? <PurpleSalon code={b} /> : <PurpleOptionsSalon code={b} />) : d === 'loup-garou' ? (e === 'partie' ? <LoupSalon code={b} /> : <LoupOptionsSalon code={b} />) : estAmbiance(d) ? (e === 'partie' ? <AmbianceSalon code={b} jeu={d} /> : <AmbianceOptionsSalon code={b} jeu={d} />) : d === 'partie' ? <PartieSalon code={b} /> : d === 'signaler' ? <Signaler code={b} place={e} /> : <Salon code={b} />;
     case 'profil': return b === 'modifier' ? <ModifierProfil /> : b === 'parties' ? <Parties /> : b === 'classement' ? <Classement /> : <Profil />;
     case 'photo': return <Photo />;
     case 'reglages': return <Reglages />;

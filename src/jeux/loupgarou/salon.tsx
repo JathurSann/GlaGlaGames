@@ -5,7 +5,7 @@ import { aller, chemin } from '../../lib/chemin';
 import { actualiserProfil } from '../../lib/compte';
 import { local } from '../../lib/local';
 import { pluriel } from '../../lib/regles';
-import { photoMasqueePourMoi, relire, salonEnCours } from '../../lib/salon';
+import { jeuEnCours, photoMasqueePourMoi, relire, salonEnCours } from '../../lib/salon';
 import { sentir } from '../../lib/sensations';
 import * as serveur from '../../lib/serveur';
 import { Avatar, Bloc, Bouton, Nav, Rond, Titre } from '../../ui/base';
@@ -33,7 +33,7 @@ export function OptionsSalon({ code }: { code: string }) {
 
 export function PartieSalon({ code }: { code: string }) {
   const { salon, etat } = salonEnCours.utiliser();
-  const absente = !!salon && !salon.loup && !salon.partie && !salon.purple && etat !== 'parti';
+  const absente = !!salon && !jeuEnCours(salon) && etat !== 'parti';
   useEffect(() => { if (absente && chemin.lire().chemin === `/salon/${code}/loup-garou/partie`) aller(`/salon/${code}`, { remplacer: true, sens: -1 }); }, [absente, code]);
   if (etat === 'parti') return <SalonQuitte />;
   if (!salon?.loup) return <div className="corps">{etat === 'perdu' ? <Perdu /> : vide}</div>;
