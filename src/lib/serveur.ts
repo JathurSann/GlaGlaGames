@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { CleJeu, JoueurAmbiance, Reglages as ReglagesAmbiance, Table as TableAmbiance } from '../jeux/ambiance/regles';
-import type { Gagnant as GagnantLoup, Reglages as ReglagesLoup, Role as RoleLoup } from '../jeux/loupgarou/regles';
+import type { Dit as DitLoup, Gagnant as GagnantLoup, Reglages as ReglagesLoup, Role as RoleLoup } from '../jeux/loupgarou/regles';
 import type { Reglages as ReglagesPurple, JoueurPurple, Table } from '../jeux/purple/regles';
 import type { Gagnant, Reglages, Role } from '../jeux/undercover/regles';
 import { local } from './local';
@@ -105,27 +105,41 @@ export const purple = {
 };
 
 // ------------------------------------------------------------- Loup-Garou
-export type JoueurLoup = { id: string; prenom: string; emoji: string; vu: boolean; a_vote: boolean; sorti: boolean; parti: boolean; score: number; role: RoleLoup | null; /** Son choix de la nuit, visible du seul narrateur. */ cible: string | null };
+export type JoueurLoup = { id: string; prenom: string; emoji: string; vu: boolean; a_vote: boolean; sorti: boolean; parti: boolean; score: number; role: RoleLoup | null; /** Son choix de la nuit, visible du seul narrateur. */ cible: string | null;
+  /** Faux : l'idiot gracié, ou ceux que le bouc émissaire a écartés aujourd'hui. */ vote: boolean;
+  /** Pour le narrateur : le protégé d'hier ou le modèle, ce que flaire le renard, les cartes du singe savant. */ lien: string | null; trio: string[] | null; flair: boolean | null; vus: string[] | null; pouvoir: boolean | null };
 /** La carte d'un joueur tenu par ce téléphone. `meute` : les autres loups. `vus` : ce que la voyante a vu. `amour` : son amoureux. `victime` : ce que voit la sorcière. `epie` : ce que la petite fille a vu, vide si les loups l'ont trouvée. `milieu` : ce que voit le voleur, `oblige` s'il doit prendre un loup. */
 export type CarteLoup = {
   place: string; role: RoleLoup; cible: string | null; fait: boolean; meute: { id: string; cible: string | null }[] | null; vus: { id: string; role: RoleLoup }[];
   amour: string | null; vie: boolean; mort: boolean; victime: string | null; epie: string[] | null; milieu: RoleLoup[] | null; oblige: boolean;
+  /** `epie` : les deux joueurs de la petite fille, ou les trois du renard, et ce qu'il a senti (`flair`). `lien` : le dernier protégé du salvateur, ou le modèle. */
+  flair: boolean | null; pouvoir: boolean; lien: string | null;
+  /** L'enfant sauvage vient de devenir loup. L'ancien a tenu bon cette nuit. */
+  mue: boolean; tenu: boolean;
+  /** Ceux que le joueur de flûte tient. `charme` : je suis sous le charme, avec ces joueurs. `neuf` : depuis cette nuit. */
+  charmes: string[] | null; charme: string[] | null; neuf: boolean;
 };
-export type PhaseLoup = 'cartes' | 'nuit' | 'nuit2' | 'recit' | 'matin' | 'chasse' | 'tir' | 'election' | 'mairie' | 'debat' | 'vote' | 'resultat' | 'tranche' | 'sortie' | 'succession' | 'fin';
+export type PhaseLoup = 'cartes' | 'nuit' | 'nuit2' | 'recit' | 'matin' | 'chasse' | 'tir' | 'election' | 'mairie' | 'corbeau' | 'debat' | 'vote' | 'resultat' | 'tranche' | 'sortie' | 'succession' | 'bouc' | 'fin';
 /** Qui le narrateur appelle, pendant la phase `recit`. `pas` : 0, le rôle joue ; 1, il se rendort. */
-export type MomentLoup = 'fermer' | 'voleur' | 'cupidon' | 'amoureux' | 'voyante' | 'loup' | 'sorciere';
+export type MomentLoup = 'fermer' | 'voleur' | 'cupidon' | 'amoureux' | 'sauvage' | 'voyante' | 'renard' | 'salvateur' | 'loup' | 'blanc' | 'sorciere' | 'flute' | 'charmes' | 'corbeau' | 'singe';
 export type LoupSalon = {
   id: string; reglages: ReglagesLoup; phase: PhaseLoup; tour: number; jour: boolean; reste: number | null; sortis: string[]; tireur: string | null; elu: string | null; egaux: string[] | null; revote: boolean;
   gagnant: GagnantLoup | null; loups: number | null; amour: string[] | null; voix: { de: string; pour: string }[] | null; joueurs: JoueurLoup[]; cartes: CarteLoup[];
   /** La place du narrateur. `conteur` : c'est ce téléphone. */
   narrateur: string | null; conteur: boolean; maire: string | null; moment: MomentLoup | null; pas: number; milieu: RoleLoup[] | null; potions: { vie: boolean; mort: boolean; victime: string | null } | null;
+  /** Ce que tout le monde apprend avec la dernière sortie. `perdu` : le village a fait sortir son ancien, ses pouvoirs se taisent. */
+  dit: DitLoup; perdu: boolean; /** Égalité, et le bouc émissaire est encore là. */ paie: boolean; bouc: string | null; corbeau: string | null;
+  /** Ce que seul le narrateur sait de la nuit. */
+  nuit: { protege: string | null; blanc: string | null; pris: string | null; tenu: string | null; charmes: string[]; neufs: string[] } | null;
 };
 export const loup = {
   lancer: (salon: string, reglages: ReglagesLoup) => appeler<void>('loup_lancer', { p_salon: salon, p_reglages: reglages }),
   vu: (place: string) => appeler<void>('loup_vu', { p_place: place }),
   /** Un choix de nuit, un vote ou un tir. `tour` évite qu'un choix en retard compte pour la suite. */
-  agir: (place: string, tour: number, action: 'viser' | 'choisir' | 'dormir' | 'potions' | 'voter' | 'tirer' | 'espionner' | 'elire' | 'trancher' | 'succeder', a: string | null = null, b: string | null = null, vie = false) =>
+  agir: (place: string, tour: number, action: 'viser' | 'choisir' | 'dormir' | 'potions' | 'voter' | 'tirer' | 'espionner' | 'elire' | 'trancher' | 'succeder' | 'retourner', a: string | null = null, b: string | null = null, vie = false) =>
     appeler<void>('loup_agir', { p_place: place, p_tour: tour, p_action: action, p_a: a, p_b: b, p_vie: vie }),
+  /** Plusieurs joueurs d'un coup : le renard, le joueur de flûte, ou ceux que le bouc émissaire laisse voter. */
+  groupe: (place: string, tour: number, action: 'flairer' | 'charmer' | 'votants', ids: string[]) => appeler<void>('loup_groupe', { p_place: place, p_tour: tour, p_action: action, p_ids: ids }),
   /** Le voleur prend la carte 1 ou 2, ou garde la sienne. */
   voler: (place: string, carte: number | null) => appeler<void>('loup_voler', { p_place: place, p_carte: carte }),
   avancer: (salon: string, tour: number, de: PhaseLoup) => appeler<void>('loup_avancer', { p_salon: salon, p_tour: tour, p_de: de }),

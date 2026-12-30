@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { aGagne, apres, auMilieu, carteVue, conseil, distribuer, elire, enJeu, issue, maxLoups, oblige, regler, suivant, tirer, villageois, voler, voter, type Partie, type Reglages, type Role } from './regles';
+import { aGagne, apres, auMilieu, boucDe, carteVue, conseil, designer, distribuer, elire, enJeu, issue, maxLoups, oblige, payer, regler, votants, suivant, tirer, villageois, voler, voter, type Partie, type Reglages, type Role } from './regles';
 
-const R: Reglages = { loups: 2, voyante: true, sorciere: true, chasseur: true, cupidon: true, fille: false, voleur: false, maire: false, narrateur: null, minutes: 4, compte: 'points' };
+const R: Reglages = { ...conseil(5), loups: 2, voyante: true, sorciere: true, chasseur: true, cupidon: true, fille: false, voleur: false, maire: false, narrateur: null, minutes: 4, compte: 'points' };
 const gens = (n: number) => Array.from({ length: n }, (_, i) => ({ prenom: `J${i}`, emoji: '🐸' }));
 /** Une partie dont on choisit les rôles : l, v(illage), o (voyante), s, c(hasseur), a (Cupidon). */
 const partie = (roles: string): Partie => {
@@ -146,4 +146,66 @@ test('3 000 parties de 5 à 18 joueurs vont au bout', () => {
     vus.add(p.gagnant!);
   }
   expect(vus.size).toBe(4);
+});
+
+/** Une partie avec les nouveaux rôles, écrits en entier. */
+const avec = (...roles: Role[]): Partie => {
+  let p = distribuer(gens(roles.length), { ...R, ...Object.fromEntries((['voyante', 'sorciere', 'chasseur', 'cupidon'] as Role[]).map((r) => [r, false])), ...Object.fromEntries(roles.filter((r) => r !== 'loup' && r !== 'village').map((r) => [r, true])) });
+  p = { ...p, joueurs: p.joueurs.map((j, i) => ({ ...j, role: roles[i] })) };
+  while (p.phase === 'cartes') p = carteVue(p);
+  return p;
+};
+/** Joue la nuit : à chaque moment, le choix donné. */
+const joue = (p: Partie, choix: Partial<Record<Partie['moment'], Parameters<typeof suivant>[1]>>, alea = () => 0) => { while (p.phase === 'nuit') p = suivant(p, choix[p.moment] ?? {}, alea); return p; };
+const role = (p: Partie, id: string) => p.joueurs.find((j) => j.id === id)!.role;
+const jusqua = (p: Partie, phase: Partie['phase']) => { for (let i = 0; p.phase !== phase; i++) { if (i > 9) throw new Error(`bloqué en ${p.phase}`); p = p.phase === 'debat' ? { ...p, phase: 'vote' } : apres(p, 0); } return p; };
+
+test('le salvateur protège, sauf la petite fille', () => {
+  expect(joue(avec('loup', 'loup', 'salvateur', 'village', 'village', 'village', 'village'), { salvateur: { protege: '3' }, loups: { victime: '3' } }).sortis).toEqual([]);
+  expect(joue(avec('loup', 'loup', 'salvateur', 'fille', 'village', 'village', 'village'), { salvateur: { protege: '3' }, loups: { victime: '3' } }).sortis).toEqual(['3']);
+});
+test('l’ancien tient une fois, et le village le paie cher s’il le fait sortir', () => {
+  let p = joue(avec('loup', 'loup', 'ancien', 'voyante', 'village', 'village', 'village'), { loups: { victime: '2' }, voyante: { vue: '0' } });
+  expect([p.sortis, p.tenu]).toEqual([[], '2']);
+  const second = joue(voter(jusqua(p, 'vote'), null), { loups: { victime: '2' }, voyante: { vue: '0' } });
+  expect([second.sortis, second.perdu]).toEqual([['2'], false]);
+  p = voter(jusqua(p, 'vote'), '2');
+  expect([p.sortis, p.perdu, p.dit.memoire]).toEqual([['2'], true, true]);
+});
+test('l’idiot du village reste, sans sa voix', () => {
+  const p = voter(jusqua(joue(avec('loup', 'loup', 'idiot', 'village', 'village', 'village'), {}), 'vote'), '2');
+  expect([p.sortis, p.dit.idiot]).toEqual([[], '2']);
+  expect(votants(p).map((j) => j.id)).not.toContain('2');
+});
+test('le bouc émissaire paie l’égalité et choisit les votants du lendemain', () => {
+  let p = jusqua(joue(avec('loup', 'loup', 'bouc', 'village', 'village', 'village', 'village'), {}), 'vote');
+  expect(boucDe(p)?.id).toBe('2');
+  p = payer(p);
+  expect(p.sortis).toEqual(['2']);
+  p = jusqua(designer(jusqua(p, 'bouc'), ['3', '4']), 'nuit');
+  p = jusqua(joue(p, {}), 'vote');
+  expect(votants(p).map((j) => j.id)).toEqual(['3', '4']);
+});
+test('le colosse emporte un loup, seulement s’il est dévoré', () => {
+  const p = joue(avec('loup', 'loup', 'colosse', 'village', 'village', 'village', 'village'), { loups: { victime: '2' } });
+  expect(p.sortis).toEqual(['2', '0']);
+  expect(voter(jusqua(joue(avec('loup', 'loup', 'colosse', 'village', 'village', 'village'), {}), 'vote'), '2').sortis).toEqual(['2']);
+});
+test('l’enfant sauvage devient loup quand son modèle sort', () => {
+  let p = joue(avec('loup', 'loup', 'sauvage', 'village', 'village', 'village', 'village'), { sauvage: { modele: '3' }, loups: { victime: '4' } });
+  expect(role(p, '2')).toBe('sauvage');
+  p = voter(jusqua(p, 'vote'), '3');
+  expect(role(p, '2')).toBe('loup');
+});
+test('le loup blanc finit seul, le joueur de flûte charme tout le monde', () => {
+  const j = (...r: Role[]) => r.map((role, i) => ({ id: String(i), role, sorti: false }));
+  expect(issue(j('blanc', 'village'), null)).toBe('blanc');
+  expect(issue(j('blanc', 'loup', 'village', 'village'), null)).toBeNull();
+  expect(issue(j('flute', 'loup', 'village'), null, ['1', '2'])).toBe('flute');
+  expect(issue(j('flute', 'loup', 'village', 'village'), null, ['1', '2'])).toBeNull();
+});
+test('le corbeau s’annonce avant le débat, le singe savant sort s’il voit un loup', () => {
+  const p = joue(avec('loup', 'loup', 'corbeau', 'singe', 'village', 'village', 'village', 'village'), { corbeau: { corbeau: '4' }, singe: { pris: '3' } });
+  expect(p.sortis).toEqual(['3']);
+  expect(jusqua(p, 'corbeau').corbeau).toBe('4');
 });

@@ -1,4 +1,4 @@
-import { Beer, BookOpen, Check, ChevronRight, CircleHelp, Crosshair, DoorOpen, Eye, FlaskRound, Heart, HeartPulse, House, Layers, Medal, MessagesSquare, MoonStar, PawPrint, Share, Skull, Sunrise, Timer, Trophy, VenetianMask, Volume2, Vote, type LucideIcon } from 'lucide-react';
+import { Beer, Bird, BookOpen, Check, ChevronRight, CircleHelp, Crosshair, DoorOpen, Dumbbell, Eye, FlameKindling, FlaskRound, Heart, HeartPulse, House, Layers, Medal, MessagesSquare, Moon, MoonStar, Music, PawPrint, Search, Share, Shield, Skull, Smile, Sprout, Sunrise, Timer, Trees, Trophy, VenetianMask, Volume2, Vote, type LucideIcon } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { local } from '../../lib/local';
@@ -8,7 +8,7 @@ import { Avatar, Bloc, Bouton, Etiquette, IconeJeu, Ligne, Nav, Rond, Segments, 
 import { dire, Feuille } from '../../ui/calques';
 import { Compteur, Etape, Gorgee, type Tete } from '../undercover/pieces';
 import { et, ouvre, toutLeTexte } from './phrases';
-import { aGagne, conseil, maxLoups, MIN, POUVOIRS, regler, villageois, type Gagnant, type Pouvoir, type Reglages, type Role } from './regles';
+import { aGagne, conseil, estLoup, maxLoups, MIN, POUVOIRS, regler, villageois, type Dit, type Gagnant, type Pouvoir, type Reglages, type Role } from './regles';
 import { parler, seTaire, useVoix } from './voix';
 
 export type Joueur = Tete & { id: string; role: Role | null; sorti: boolean; parti?: boolean };
@@ -21,6 +21,17 @@ export const ROLES: Record<Role, { icone: LucideIcon; nom: string; le: string; t
   cupidon: { icone: Heart, nom: 'Cupidon', le: 'Cupidon', texte: 'La première nuit, tu choisis deux amoureux.', regle: 'Il lie deux joueurs, qui sortent ensemble.' },
   fille: { icone: DoorOpen, nom: 'Petite fille', le: 'la petite fille', texte: 'Quand les loups se réveillent, tu peux entrouvrir les yeux. Qu’ils ne te voient pas !', regle: 'Elle peut espionner les loups, à ses risques.' },
   voleur: { icone: VenetianMask, nom: 'Voleur', le: 'le voleur', texte: 'La première nuit, tu regardes les deux cartes du milieu. Tu peux prendre l’une des deux.', regle: 'Il peut échanger sa carte au début.' },
+  salvateur: { icone: Shield, nom: 'Salvateur', le: 'le salvateur', texte: 'Chaque nuit, tu protèges un joueur des loups. Jamais le même deux nuits de suite.', regle: 'Il protège un joueur chaque nuit.' },
+  renard: { icone: Search, nom: 'Renard', le: 'le renard', texte: 'La nuit, tu flaires trois joueurs. S’il n’y a aucun loup parmi eux, tu perds ton flair.', regle: 'Il sent s’il y a un loup parmi trois joueurs.' },
+  corbeau: { icone: Bird, nom: 'Corbeau', le: 'le corbeau', texte: 'Chaque nuit, tu peux désigner un joueur. Il démarre le vote avec deux voix contre lui.', regle: 'Il met deux voix contre quelqu’un avant le vote.' },
+  singe: { icone: BookOpen, nom: 'Singe savant', le: 'le singe savant', texte: 'Une seule nuit, tu retournes les cartes que tu veux. Si tu tombes sur un loup, tu sors.', regle: 'Une nuit, il retourne des cartes. Un loup le fait sortir.' },
+  ancien: { icone: Trees, nom: 'Ancien', le: 'l’ancien', texte: 'La première attaque des loups ne te fait rien. Mais si le village te fait sortir, il perd ses pouvoirs.', regle: 'Il survit une fois aux loups. Si le village le fait sortir, tous les pouvoirs du village sont perdus.' },
+  colosse: { icone: Dumbbell, nom: 'Colosse', le: 'le colosse', texte: 'Si les loups te dévorent, tu emportes l’un d’eux avec toi. Pas si c’est le village qui te fait sortir.', regle: 'Dévoré, il emporte un loup au hasard.' },
+  idiot: { icone: Smile, nom: 'Idiot du village', le: 'l’idiot du village', texte: 'Si le vote tombe sur toi, le village te gracie. Tu restes, mais tu ne votes plus.', regle: 'Le vote le gracie une fois, puis il ne vote plus.' },
+  bouc: { icone: FlameKindling, nom: 'Bouc émissaire', le: 'le bouc émissaire', texte: 'En cas d’égalité au vote, tu sors à la place des autres. Tu décides alors qui votera demain.', regle: 'En cas d’égalité, il sort et choisit qui votera le lendemain.' },
+  sauvage: { icone: Sprout, nom: 'Enfant sauvage', le: 'l’enfant sauvage', texte: 'La première nuit, tu choisis un modèle. S’il sort, tu deviens loup-garou.', regle: 'Il devient loup si son modèle sort.' },
+  flute: { icone: Music, nom: 'Joueur de flûte', le: 'le joueur de flûte', texte: 'Chaque nuit, tu charmes deux joueurs. Tu gagnes quand tous les autres sont sous le charme.', regle: 'Il gagne seul, quand il a charmé tous les autres.' },
+  blanc: { icone: Moon, nom: 'Loup blanc', le: 'le loup blanc', texte: 'Tu chasses avec les loups. Une nuit sur deux, tu peux en faire sortir un. Tu gagnes seul.', regle: 'Un loup qui joue contre la meute, et gagne seul.' },
   village: { icone: House, nom: 'Villageois', le: 'du village', texte: 'Pas de pouvoir. Écoute, doute et vote.', regle: 'Pas de pouvoir, mais une voix au vote.' },
 };
 export { et };
@@ -37,7 +48,7 @@ function Regles({ fermer }: { fermer: () => void }) {
       ); })}</Bloc>
       <Etiquette>La partie</Etiquette>
       <ol className="bloc">
-        {['La nuit, chacun répond en secret.', 'Le matin, on voit qui manque, et sa carte.', 'Le village débat et fait sortir quelqu’un. Deux amoureux ne votent pas l’un contre l’autre.', 'Sans loup, le village gagne. Les loups gagnent dès qu’ils sont aussi nombreux que les autres.', 'Si un loup et un villageois s’aiment, ils ne gagnent qu’à deux, contre tous.'].map((t, i) => (
+        {['La nuit, chacun répond en secret.', 'Le matin, on voit qui manque, et sa carte.', 'Le village débat et fait sortir quelqu’un. Deux amoureux ne votent pas l’un contre l’autre.', 'Sans loup, le village gagne. Les loups gagnent dès qu’ils sont aussi nombreux que les autres.', 'Si un loup et un villageois s’aiment, ils ne gagnent qu’à deux, contre tous.', 'Le joueur de flûte et le loup blanc gagnent seuls. Tant que le loup blanc est là, la meute ne gagne pas au nombre.'].map((t, i) => (
           <li key={t} className="sepa regle-partie"><span className="rose">{i + 1}</span><span>{t}</span></li>
         ))}
       </ol>
@@ -46,27 +57,37 @@ function Regles({ fermer }: { fermer: () => void }) {
   );
 }
 
-const PETITS: [Pouvoir | 'maire', string][] = [['voyante', 'Regarde une carte chaque nuit'], ['sorciere', 'Une potion de vie, une de mort'], ['chasseur', 'S’il sort, il emporte quelqu’un'], ['cupidon', 'Lie deux joueurs la première nuit'], ['fille', 'Peut espionner les loups'], ['voleur', 'Peut échanger sa carte au début'], ['maire', 'Élu, sa voix compte double']];
+const GROUPES: { titre: string; roles: [Pouvoir | 'maire', string][] }[] = [
+  { titre: 'Pour protéger le village', roles: [['voyante', 'Regarde une carte chaque nuit'], ['sorciere', 'Une potion de vie, une de mort'], ['chasseur', 'S’il sort, il emporte quelqu’un'], ['fille', 'Peut espionner les loups'], ['salvateur', 'Protège un joueur chaque nuit'], ['renard', 'Flaire trois joueurs d’un coup'], ['corbeau', 'Alourdit un vote de deux voix'], ['singe', 'Une nuit, il retourne des cartes'], ['ancien', 'Survit à la première attaque'], ['colosse', 'Dévoré, il emporte un loup'], ['idiot', 'Gracié, mais ne vote plus'], ['bouc', 'Sort à la place des ex æquo']] },
+  { titre: 'Pour mélanger les camps', roles: [['cupidon', 'Lie deux joueurs la première nuit'], ['voleur', 'Peut échanger sa carte au début'], ['sauvage', 'Devient loup si son modèle sort']] },
+  { titre: 'Pour gagner seul', roles: [['flute', 'Gagne s’il charme tout le monde'], ['blanc', 'Un loup qui veut finir seul']] },
+  { titre: 'Pour mener le débat', roles: [['maire', 'Élu, sa voix compte double']] },
+];
 const iconeDe = (k: Role | 'maire') => (k === 'maire' ? Medal : ROLES[k].icone);
-function PageRoles({ r, n, changer, fermer }: { r: Reglages; n: number; changer: (x: Partial<Reglages>) => void; fermer: () => void }) {
+function PageRoles({ r: garde, n, changer, fermer }: { r: Reglages; n: number; changer: (x: Partial<Reglages>) => void; fermer: () => void }) {
+  // On peut dépasser le nombre de cartes le temps de choisir : rien n'est gardé tant qu'il y a un rôle de trop.
+  const [r, setR] = useState(garde);
   const v = villageois(r, n);
   const mettre = (x: Partial<Reglages>) => {
-    const neuf = regler({ ...r, ...x }, n);
-    const perdu = POUVOIRS.find((k) => ({ ...r, ...x })[k] && !neuf[k]);
-    if (perdu) dire(`Plus de carte pour ${ROLES[perdu].le} : ${n} joueurs, ${n + (neuf.voleur ? 2 : 0)} cartes`);
-    changer(x);
+    const neuf = { ...r, ...x };
+    if (x.blanc && neuf.loups < 2) { if (maxLoups(n) < 2) { dire('Le loup blanc a besoin d’une meute : il faut être 6 joueurs'); return; } neuf.loups = 2; dire('Le loup blanc a besoin d’une meute : 2 loups'); }
+    if (neuf.loups < 2) neuf.blanc = false;
+    setR(neuf);
+    if (villageois(neuf, n) >= 0) changer(neuf);
   };
+  const pouvoirs = POUVOIRS.filter((k) => r[k]).length;
   return (
     <Etape cle="roles">
       <Nav titre="Rôles" versRetour={fermer} />
+      <div className="compte-roles" aria-live="polite"><h1>{v < 0 ? (v === -1 ? 'Un rôle de trop' : `${-v} rôles de trop`) : `${pluriel(n, 'joueur')}, ${pluriel(r.loups, 'loup')}`}</h1>
+        <p className="petit">{v < 0 ? `Éteins-en ${-v} pour distribuer les cartes.` : `${[pouvoirs && pluriel(pouvoirs, 'pouvoir'), v ? (v > 1 ? `${v} villageois` : 'un villageois') : 'aucun villageois'].filter(Boolean).join(', ')}${r.voleur ? ', deux cartes au milieu' : ''}`}</p></div>
       <div style={{ marginTop: 16 }}><Bloc><div className="ligne" style={{ minHeight: 60 }}><PawPrint className="rose" size={22} strokeWidth={1.8} /><span className="fl">Loups-garous</span><span className="gris">{r.loups}</span><Compteur quoi="Un loup" bas={r.loups <= 1} haut={r.loups >= maxLoups(n)} moins={() => mettre({ loups: r.loups - 1 })} plus={() => mettre({ loups: r.loups + 1 })} /></div></Bloc></div>
-      <div style={{ marginTop: 14 }}><Bloc>{PETITS.map(([k, quoi]) => { const I = iconeDe(k); return (
+      {GROUPES.map(({ titre, roles }) => <div key={titre}><Etiquette>{titre}</Etiquette><Bloc>{roles.map(([k, quoi]) => { const I = iconeDe(k); return (
         <button key={k} type="button" role="switch" aria-checked={r[k]} className="ligne potion" style={{ minHeight: 66 }} onClick={() => mettre({ [k]: !r[k] })}>
           <I className="rose" size={22} strokeWidth={1.8} /><span className="fl"><b style={{ fontWeight: 400 }}>{k === 'maire' ? 'Maire' : ROLES[k].nom}</b><small className="plusieurs" style={{ fontSize: 14 }}>{quoi}</small></span><span className="bascule" data-oui={r[k] || undefined}><i /></span>
         </button>
-      ); })}</Bloc></div>
-      <p className="note">{v > 1 ? `${v} villageois complètent. ` : v ? 'Un villageois complète. ' : ''}{r.voleur ? `Avec le voleur, ${n + 2} cartes pour ${n} joueurs : deux restent au milieu.` : `${n} cartes pour ${n} joueurs.`}</p>
-      <div className="pousse colle"><Bouton onClick={fermer}>C’est bon</Bouton></div>
+      ); })}</Bloc></div>)}
+      <div className="pousse colle"><Bouton desactive={v < 0} onClick={fermer}>{v < 0 ? `Éteins ${v === -1 ? 'un rôle' : `${-v} rôles`}` : 'C’est bon'}</Bouton></div>
     </Etape>
   );
 }
@@ -156,12 +177,13 @@ export function Options({ total, narrateurs, defaut, versRetour, lancer, attend,
 
 // ------------------------------------------------------------- Morceaux d'écran
 export const JEU = 'Loup-Garou';
-export function FaceRole({ role, avec = [] }: { role: Role; avec?: Tete[] }) {
+export function FaceRole({ role, avec = [], note }: { role: Role; avec?: Tete[]; note?: string }) {
   const { icone: I, nom, texte } = ROLES[role];
   return (
     <div className="face face-role">
       <I size={92} strokeWidth={1.2} /><h1>{nom}</h1><p>{texte}</p>
       {avec.length > 0 && <div className="avec">{avec.map((a, i) => <Avatar key={i} emoji={a.emoji} photo={a.photo} taille={34} />)}<span>Avec {noms(avec)}</span></div>}
+      {note && <div className="avec note-carte"><span>{note}</span></div>}
     </div>
   );
 }
@@ -192,11 +214,11 @@ export function Duel({ choix, choisi, choisir }: { choix: { id: string; nom: str
 export const Repere = ({ icone: I, children }: { icone: LucideIcon; children: ReactNode }) => <div className="role puce"><I size={20} strokeWidth={1.9} />{children}</div>;
 /** Les deux cartes du milieu, pour le voleur. `choisir(null)` : il garde la sienne. */
 export function Voler({ cartes, oblige, choisir, attend }: { cartes: Role[]; oblige: boolean; choisir: (k: 0 | 1 | null) => void; attend?: boolean }) {
-  const deux = cartes.every((r) => r === 'loup');
+  const deux = cartes.every(estLoup);
   return <>
     <div className="puces" style={{ marginTop: 14 }}><Puce role="voleur" /></div>
     <div style={{ margin: '16px 0 28px' }}><Titre sous={deux ? 'Les deux cartes sont des loups. Prends-en une, tu rejoins la meute.' : oblige ? 'Il n’y a aucun loup en jeu. Prends celui-là : ce sera toi.' : 'Touche une carte pour la prendre. Personne ne le saura.'}>{oblige ? 'Pas le choix' : 'Tu en prends une ?'}</Titre></div>
-    <div className="duel">{cartes.map((r, i) => { const { icone: I, nom } = ROLES[r]; return <button key={i} type="button" className="presse mini" disabled={attend || (oblige && r !== 'loup')} onClick={() => choisir(i as 0 | 1)}><I size={64} strokeWidth={1.3} /><span>{nom}</span></button>; })}</div>
+    <div className="duel">{cartes.map((r, i) => { const { icone: I, nom } = ROLES[r]; return <button key={i} type="button" className="presse mini" disabled={attend || (oblige && !estLoup(r))} onClick={() => choisir(i as 0 | 1)}><I size={64} strokeWidth={1.3} /><span>{nom}</span></button>; })}</div>
     {!oblige && <div className="pousse colle"><Bouton genre="sec" attend={attend} onClick={() => choisir(null)}>Garder ma carte</Bouton></div>}
   </>;
 }
@@ -219,7 +241,7 @@ export function Cartes({ joueurs, amour, estompe, maire }: { joueurs: Joueur[]; 
         <div key={j.id} className="place" style={{ opacity: estompe && j.sorti ? 0.5 : 1 }}>
           <span className="tete"><Avatar emoji={j.emoji} photo={j.photo} taille={58} />{amour?.includes(j.id) && <span className="marque" role="img" aria-label="En couple"><Heart size={15} strokeWidth={2.4} /></span>}{j.id === maire && <span className="marque maire">{MAIRE}</span>}</span>
           <span className="nom"><span>{j.prenom}</span></span>
-          <span className="quoi" data-loup={j.role === 'loup' || undefined}>{j.role ? ROLES[j.role].nom : 'En jeu'}</span>
+          <span className="quoi" data-loup={estLoup(j.role) || undefined}>{j.role ? ROLES[j.role].nom : 'En jeu'}</span>
         </div>
       ))}
     </div>
@@ -230,6 +252,35 @@ export const Image = ({ icone: I, taille = 132 }: { icone: LucideIcon; taille?: 
 export function CarteVue({ qui, role }: { qui: Tete; role: Role }) {
   const { icone: I, le } = ROLES[role];
   return <div className="carte-vue"><motion.div className="carte-face" data-jeu={JEU} initial={{ rotateY: -90 }} animate={{ rotateY: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 24, delay: 0.15 }}><div className="face face-role" style={{ inset: '0 24px' }}><I size={100} strokeWidth={1.2} /><h1>{qui.prenom} est<br />{le}</h1></div></motion.div></div>;
+}
+
+/** Un message pour une seule personne : le renard, l'ancien, l'enfant sauvage, ceux que la flûte charme. */
+export function Message({ role, image, titre, texte, gens = [], entete, children }: { role?: Role; image?: ReactNode; titre: string; texte: string; gens?: Tete[]; entete?: string; children?: ReactNode }) {
+  const t = gens.length > 6 ? 48 : gens.length > 3 ? 64 : 88;
+  return <>
+    {role && <div className="puces" style={{ marginTop: 14 }}><Puce role={role} /></div>}
+    <div className="grande-tete">
+      {image}
+      {!entete && gens.length > 0 && <Rangee gens={gens} taille={t} />}
+      <h1 className="h1 plus-petit" style={{ marginTop: 24 }}>{titre}</h1>
+      <p className="sous" style={{ maxWidth: 320 }}>{texte}</p>
+      {entete && gens.length > 0 && <><p className="petit" style={{ margin: '24px 0 12px' }}>{entete}</p><Rangee gens={gens} taille={t} /></>}
+    </div>
+    {children && <div className="pousse">{children}</div>}
+  </>;
+}
+const Rangee = ({ gens, taille }: { gens: Tete[]; taille: number }) => <div className="rangee">{gens.map((g, i) => <motion.span key={i} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 360, damping: 20, delay: i * 0.06 }}><Avatar emoji={g.emoji} photo={g.photo} taille={taille} /><b>{g.prenom}</b></motion.span>)}</div>;
+/** Ce que sent le renard, une fois ses trois joueurs choisis. */
+export const Flair = ({ gens, oui, children }: { gens: Tete[]; oui: boolean; children: ReactNode }) => <Message role="renard" gens={gens} titre={oui ? 'Ça sent le loup' : 'Aucun loup ici'} texte={oui ? 'Il y en a au moins un parmi eux. Tu pourras flairer encore la nuit prochaine.' : 'Aucun des trois n’est un loup. En échange, tu perds ton flair pour le reste de la partie.'}>{children}</Message>;
+/** Les cartes que le singe savant retourne : le rôle prend la place du prénom. */
+export function Retourner({ gens, vus, choisir, bloque }: { gens: (Tete & { id: string })[]; vus: { id: string; role: Role }[]; choisir: (id: string) => void; bloque?: boolean }) {
+  const role = (id: string) => vus.find((v) => v.id === id)?.role;
+  return <div className="bloc grille-tetes" role="group" aria-label="Les joueurs">{gens.map((g) => { const r = role(g.id); const I = r && ROLES[r].icone; return (
+    <button key={g.id} type="button" className="place presse" aria-pressed={!!r} aria-label={r ? `${g.prenom} : ${ROLES[r].nom}` : g.prenom} disabled={bloque || !!r} onClick={() => choisir(g.id)}>
+      <span className="tete"><Avatar emoji={g.emoji} photo={g.photo} taille={62} />{I && <motion.span className="fait" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 520, damping: 18 }}><I size={13} strokeWidth={2.6} /></motion.span>}</span>
+      <span className="nom"><span>{g.prenom}</span></span>{r && <span className="quoi" data-loup={estLoup(r) || undefined}>{ROLES[r].nom}</span>}
+    </button>
+  ); })}</div>;
 }
 
 /** Les deux potions. `victime` est absente s'il n'y a personne à sauver, ou si la potion de vie a servi. */
@@ -259,30 +310,31 @@ export function Potions({ victime, vie, mort, gens, bouton }: { victime: Tete | 
 
 // ------------------------------------------------------------- Qui sort ?
 const restent = (n: number | null) => (n === null ? 'Il reste des loups parmi vous.' : n === 1 ? 'Il reste un loup parmi vous.' : `Il reste ${n} loups parmi vous.`);
-export type Sorties = { phase: 'matin' | 'chasse' | 'tir' | 'sortie'; jour: boolean; sortis: Connu[]; tireur: Connu | null; chasseur?: Tete; gagnant: Gagnant | null; loups: number | null; amour: string[] | null };
-function dites({ phase, jour, sortis, tireur, chasseur, gagnant, loups, amour }: Sorties) {
+export type Sorties = { phase: 'matin' | 'chasse' | 'tir' | 'sortie'; jour: boolean; sortis: Connu[]; tireur: Connu | null; chasseur?: Tete; gagnant: Gagnant | null; loups: number | null; amour: string[] | null; dit?: Dit; idiot?: Connu | null };
+function dites({ phase, jour, sortis, tireur, chasseur, gagnant, loups, amour, dit = {}, idiot }: Sorties) {
+  if (idiot) return { titre: `${idiot.prenom} reste avec nous`, texte: `Le village lui pardonne. ${idiot.prenom} garde la parole au débat, mais ne vote plus.` };
   const qui = noms(sortis);
   const s = sortis.length > 1;
   const nuit = jour ? `${qui} ne se réveille${s ? 'nt' : ''} pas` : `${qui} ${s ? 'sortent' : 'sort'} de la partie`;
-  const titre = phase === 'chasse' && s ? `${tireur?.prenom ?? 'Le chasseur'} choisit sa cible`
+  const titre = dit.bouc && phase === 'sortie' ? `Égalité, ${qui} ${s ? 'sortent' : 'sort'}` : phase === 'chasse' && s ? `${tireur?.prenom ?? 'Le chasseur'} choisit sa cible`
     : phase === 'tir' ? (sortis.length ? `${chasseur?.prenom ?? 'Le chasseur'} emporte ${qui}` : 'Le chasseur n’a pas tiré')
     : phase === 'matin' && !sortis.length ? 'Tout le monde se réveille' : nuit;
   const couple = !!amour && amour.every((id) => sortis.some((j) => j.id === id));
   const seul = sortis.length === 1 ? sortis[0].role : null;
-  const debut = couple ? 'Cupidon les avait liés. Quand l’un sort, l’autre le suit.'
+  const debut = dit.memoire ? 'Sans son ancien, le village perd tous ses pouvoirs.' : dit.colosse ? 'Les loups ont attaqué le colosse. L’un d’eux n’en est pas revenu.' : dit.bouc ? 'C’est le bouc émissaire qui paie.' : couple ? 'Cupidon les avait liés. Quand l’un sort, l’autre le suit.'
     : phase === 'matin' && !sortis.length ? 'Personne n’est sorti cette nuit.'
-    : phase === 'tir' ? (!sortis.length ? 'Le temps est passé.' : seul === 'loup' ? 'Joli tir.' : 'Raté.')
-    : phase === 'sortie' ? (seul === 'loup' ? 'Bien vu.' : 'Raté.')
-    : seul === 'loup' ? 'Un loup en moins.' : seul ? 'Le village perd un des siens.' : '';
+    : phase === 'tir' ? (!sortis.length ? 'Le temps est passé.' : estLoup(seul) ? 'Joli tir.' : 'Raté.')
+    : phase === 'sortie' ? (estLoup(seul) ? 'Bien vu.' : 'Raté.')
+    : estLoup(seul) ? 'Un loup en moins.' : seul ? 'Le village perd un des siens.' : '';
   const fin = tireur ? 'Et le chasseur ne part jamais seul.'
-    : gagnant === 'village' ? 'Il n’y a plus de loup.' : gagnant === 'loups' ? 'Les loups sont aussi nombreux que les autres.' : gagnant === 'amoureux' ? 'Il ne reste que les amoureux.' : gagnant ? 'Il ne reste personne.' : restent(loups);
-  return { titre, texte: `${phase === 'chasse' || (tireur && !couple) ? '' : debut} ${fin}`.trim() };
+    : gagnant === 'village' ? 'Il n’y a plus de loup.' : gagnant === 'loups' ? 'Les loups sont aussi nombreux que les autres.' : gagnant === 'amoureux' ? 'Il ne reste que les amoureux.' : gagnant === 'flute' ? 'Tous les autres sont sous le charme de la flûte.' : gagnant === 'blanc' ? 'Plus personne ne peut arrêter le loup blanc.' : gagnant ? 'Il ne reste personne.' : restent(loups);
+  return { titre, texte: `${phase === 'chasse' || (tireur && !couple && !dit.colosse && !dit.memoire) ? '' : debut} ${fin}`.trim() };
 }
 export function Sortie({ s, compte, moi, children }: { s: Sorties; compte: Reglages['compte']; moi?: string; children: ReactNode }) {
   const { titre, texte } = dites(s);
   const boivent = compte === 'gorgees' && !(s.phase === 'chasse' && s.sortis.length > 1) ? s.sortis.filter((j) => !j.parti) : [];
   const n = s.sortis.length;
-  const vus = s.phase === 'chasse' && s.tireur ? [s.tireur] : s.sortis;
+  const vus = s.idiot ? [s.idiot] : s.phase === 'chasse' && s.tireur ? [s.tireur] : s.sortis;
   const t = vus.length > 2 ? 104 : vus.length > 1 ? 132 : 164;
   return <>
     <div className="grande-tete">
@@ -298,8 +350,20 @@ export function Sortie({ s, compte, moi, children }: { s: Sorties; compte: Regla
     </div>
   </>;
 }
-/** Ce qui suit une sortie. `maire` : `elire` s'il en faut un, `suite` s'il vient de sortir. */
-export const suiteSortie = (s: { gagnant: Gagnant | null; tireur: unknown; jour: boolean }, maire?: 'elire' | 'suite' | null) => (s.gagnant ? 'Voir le résultat' : s.tireur ? 'Choisir sa cible' : maire === 'suite' ? 'Choisir un nouveau maire' : s.jour ? (maire === 'elire' ? 'Élire le maire' : 'Lancer le débat') : 'La nuit tombe');
+/** Ce qui suit une sortie. `maire` : `elire` s'il en faut un, `suite` s'il vient de sortir, `bouc` si le bouc émissaire doit encore choisir. */
+export const suiteSortie = (s: { gagnant: Gagnant | null; tireur: unknown; jour: boolean }, maire?: 'elire' | 'suite' | 'bouc' | null) => (s.gagnant ? 'Voir le résultat' : s.tireur ? 'Choisir sa cible' : maire === 'suite' ? 'Choisir un nouveau maire' : maire === 'bouc' ? 'Choisir qui votera demain' : s.jour ? (maire === 'elire' ? 'Élire le maire' : 'Lancer le débat') : 'La nuit tombe');
+/** Le corbeau a désigné quelqu'un : tout le monde le voit avant le débat. */
+export function Croasse({ qui, children }: { qui: Tete; children: ReactNode }) {
+  return <>
+    <div className="grande-tete">
+      <motion.span style={{ position: 'relative', display: 'flex' }} initial={{ scale: 1.25, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 18 }}><Avatar emoji={qui.emoji} photo={qui.photo} taille={164} /><motion.span className="medaille plus" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 14, delay: 0.35 }}>+2</motion.span></motion.span>
+      <div className="puces"><Puce role="corbeau" /></div>
+      <h1 className="h1 plus-petit" style={{ marginTop: 14 }}>Le corbeau a croassé</h1>
+      <p className="sous" style={{ maxWidth: 320 }}>{qui.prenom} commence le vote avec deux voix contre son nom. Le corbeau, lui, reste secret.</p>
+    </div>
+    <div className="pousse">{children}</div>
+  </>;
+}
 /** L'annonce du nouveau maire. */
 export function Mairie({ qui, texte, children }: { qui: Tete; texte?: string; children: ReactNode }) {
   return <>
@@ -313,10 +377,12 @@ export function Mairie({ qui, texte, children }: { qui: Tete; texte?: string; ch
 }
 
 // ------------------------------------------------------------- Fin de partie
-const FINS: Record<Gagnant, { titre: string; texte: (amoureux: string) => string }> = {
+const FINS: Record<Gagnant, { titre: string; texte: (noms: string) => string }> = {
   village: { titre: 'Le village a gagné', texte: () => 'Tous les loups sont sortis.' },
   loups: { titre: 'Les loups ont gagné', texte: () => 'Ils sont aussi nombreux que les autres.' },
   amoureux: { titre: 'L’amour a gagné', texte: (a) => `${a} restent en tête à tête.` },
+  flute: { titre: 'La flûte a gagné', texte: (a) => `${a} a charmé tout le village.` },
+  blanc: { titre: 'Le loup blanc a gagné', texte: (a) => `Plus personne ne peut arrêter ${a}.` },
   personne: { titre: 'Personne n’a survécu', texte: () => 'Il n’y a plus de village, ni de loups.' },
 };
 export function Fin({ gagnant, joueurs, amour, compte, profil, children }: { gagnant: Gagnant; joueurs: (Connu & { score: number })[]; amour: string[] | null; compte: Reglages['compte']; profil?: number; children: ReactNode }) {
@@ -327,10 +393,10 @@ export function Fin({ gagnant, joueurs, amour, compte, profil, children }: { gag
   const gagnants = la.filter((j) => aGagne(j, gagnant, amour));
   const perdants = la.filter((j) => !aGagne(j, gagnant, amour));
   const scores = la.filter((j) => j.score > 0).sort((a, b) => b.score - a.score);
-  const t = Math.min(gagnants.length < 4 ? 72 : 58, Math.floor(320 / (gagnants.length * 0.72 + 0.28)));
+  const t = Math.min(gagnants.length < 4 ? 72 : 58, Math.floor(Math.min(320, window.innerWidth - 60) / (gagnants.length * 0.72 + 0.28)));
   const points = Math.round(useCompteur(profil ?? 0));
   const partager = async () => {
-    const text = `Loup-Garou : ${titre.toLowerCase()}. Les loups étaient ${noms(joueurs.filter((j) => j.role === 'loup'))}.`.replace('Les loups étaient', joueurs.filter((j) => j.role === 'loup').length > 1 ? 'Les loups étaient' : 'Le loup était');
+    const text = `Loup-Garou : ${titre.toLowerCase()}. Les loups étaient ${noms(joueurs.filter((j) => estLoup(j.role)))}.`.replace('Les loups étaient', joueurs.filter((j) => estLoup(j.role)).length > 1 ? 'Les loups étaient' : 'Le loup était');
     try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); dire('Résultat copié'); } } catch (e) { if ((e as Error).name !== 'AbortError') dire('Le résultat n’a pas pu être copié', true); }
   };
   return <>
@@ -339,7 +405,7 @@ export function Fin({ gagnant, joueurs, amour, compte, profil, children }: { gag
       {gagnants.length ? gagnants.map((g, i) => <motion.span key={g.id} style={{ display: 'flex' }} initial={{ y: 40, scale: 0.4, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 380, damping: 14, delay: 0.15 + i * 0.07 }}><Avatar emoji={g.emoji} photo={g.photo} taille={t} /></motion.span>) : <span className="rose" style={{ border: 0 }}><Skull size={72} strokeWidth={1.2} /></span>}
     </div>
     <h1 className="h1 plus-petit" style={{ margin: '10px 0 0' }}>{titre}</h1>
-    <p className="sous" style={{ margin: '3px 0 16px', fontSize: 17, lineHeight: '22px' }}>{texte(noms(joueurs.filter((j) => amour?.includes(j.id))))}</p>
+    <p className="sous" style={{ margin: '3px 0 16px', fontSize: 17, lineHeight: '22px' }}>{texte(noms(gagnant === 'amoureux' ? joueurs.filter((j) => amour?.includes(j.id)) : gagnants))}</p>
     <Cartes joueurs={joueurs} amour={amour} />
     {compte === 'points' && scores.length > 0 && <>
       <Etiquette>Le score de la soirée</Etiquette>
@@ -349,6 +415,6 @@ export function Fin({ gagnant, joueurs, amour, compte, profil, children }: { gag
       {compte === 'gorgees' && perdants.length > 0 && <div className="ligne"><Beer size={22} strokeWidth={1.8} /><span className="fl" style={{ whiteSpace: 'normal' }}>{perdants.length < 4 ? `Pour ${noms(perdants)}` : gagnants.length ? 'Pour tous les autres' : 'Pour tout le monde'}</span><span className="gris">2 gorgées</span></div>}
       {profil !== undefined && <div className="ligne"><Trophy size={21} strokeWidth={1.8} /><span className="fl">Sur ton profil</span><span className="gris">+{points} points</span></div>}
     </Bloc></div>}
-    <div className="pousse" style={{ gap: 10 }}>{children}</div>
+    <div className="pousse colle" style={{ gap: 10 }}>{children}</div>
   </>;
 }

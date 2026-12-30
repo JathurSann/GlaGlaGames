@@ -18,9 +18,10 @@ export function Lire({ textes, petit }: { textes: string[]; petit?: boolean }) {
 }
 
 const REPERES = { nuit: [MoonStar, 'Le village'], lune: [Moon, 'Le village'], jour: [Sunrise, 'Le matin'], sortie: [Skull, 'Sortie'], maire: [Medal, 'Maire'], election: [Medal, 'Élection du maire'], debat: [MessagesSquare, 'Débat'], vote: [Vote, 'Vote'], fin: [Trophy, 'La fin'] } satisfies Record<string, [LucideIcon, string]>;
-export type Moment = keyof typeof REPERES | Role | 'amoureux';
+export type Moment = keyof typeof REPERES | Role | 'amoureux' | 'charmes';
 export function Quand({ m, pluriel }: { m: Moment; pluriel?: boolean }) {
   if (m === 'amoureux') return <Repere icone={ROLES.cupidon.icone}>Les amoureux</Repere>;
+  if (m === 'charmes') return <Repere icone={ROLES.flute.icone}>Sous le charme</Repere>;
   if (m === 'loup' && pluriel) return <Repere icone={ROLES.loup.icone}>Loups-garous</Repere>;
   if (m in ROLES) return <Puce role={m as Role} />;
   const [I, nom] = REPERES[m as keyof typeof REPERES];
