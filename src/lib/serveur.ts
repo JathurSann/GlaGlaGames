@@ -1,0 +1,191 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { local } from './local';
+
+/** Le seul fichier qui parle à Supabase. Il n'est chargé qu'au premier besoin de réseau. */
+const URL_ = import.meta.env.VITE_SUPABASE_URL as string;
+const CLE = import.meta.env.VITE_SUPABASE_CLE as string;
+
+export class Erreur extends Error {
+  constructor(public code: string) { super(code); }
+}
+
+let promesse: Promise<SupabaseClient> | undefined;
+export function client() {
+  promesse ??= import('@supabase/supabase-js').then(({ createClient }) =>
+    createClient(URL_, CLE, { auth: { flowType: 'implicit', storageKey: 'glaglagames-session' } }));
+  promesse.catch(() => { promesse = undefined; });
+  return promesse;
+}
+export const sessionGardee = () => {
+  try { return localStorage.getItem('glaglagames-session') !== null; } catch { return false; }
+};
+
+function traduire(e: { message?: string; code?: string; status?: number; name?: string }): Erreur {
+  if (/fetch|network|load failed|abort/i.test(e.message ?? '') || e.name === 'AuthRetryableFetchError') return new Erreur('reseau');
+  const connu = /^(pas_hote|refuse|trop_essais|non_connecte)$/.exec(e.message ?? '');
+  return new Erreur(connu?.[1] ?? e.code ?? 'inconnue');
+}
+
+let ouverture: Promise<string> | undefined;
+/** Une session suffit pour jouer : sans compte, on en ouvre une d'invité. */
+export function session(): Promise<string> {
+  ouverture ??= (async () => {
+    const c = await client();
+    const { data } = await c.auth.getSession();
+    if (data.session) return data.session.user.id;
+    const r = await c.auth.signInAnonymously();
+    if (r.error || !r.data.user) throw traduire(r.error ?? {});
+    return r.data.user.id;
+  })().finally(() => { ouverture = undefined; });
+  return ouverture;
+}
+
+async function appeler<T>(nom: string, arguments_: Record<string, unknown> = {}): Promise<T> {
+  let id: string;
+  try { id = await session(); } catch (e) { throw e instanceof Erreur ? e : traduire(e as Error); }
+  void id;
+  const { data, error } = await (await client()).rpc(nom, arguments_);
+  if (error) throw traduire(error);
+  return data as T;
+}
+const moi = () => { const { prenom, emoji } = local.lire(); return { p_prenom: prenom, p_emoji: emoji }; };
+
+// ------------------------------------------------------------- Salons
+export type Place = { id: string; prenom: string; emoji: string; photo: string | null; photo_masquee: boolean; avec_telephone: boolean; hote: boolean; moi: boolean };
+export type Salon = { id: string; code: string; jeu: string; statut: 'attente' | 'en_cours' | 'ferme'; version: number; je_suis_hote: boolean; hote_absent: boolean; places: Place[] };
+export type Entree = 'ok' | 'introuvable' | 'ferme' | 'plein' | 'en_cours' | 'trop_essais' | `meme_prenom:${string}`;
+
+export const creerSalon = (jeu: string) => appeler<string>('creer_salon', { ...moi(), p_jeu: jeu });
+export const rejoindreSalon = (code: string, confirme = false, qui = moi()) => appeler<Entree>('rejoindre_salon', { p_code: code, ...qui, p_confirme: confirme });
+export const lireSalon = (code: string) => appeler<Salon | null>('lire_salon', { p_code: code });
+export const signeDeVie = (salon: string) => appeler<void>('signe_de_vie', { p_salon: salon });
+export const quitterSalon = (salon: string) => appeler<void>('quitter_salon', { p_salon: salon });
+export const choisirJeu = (salon: string, jeu: string) => appeler<void>('choisir_jeu', { p_salon: salon, p_jeu: jeu });
+export const ajouterPlace = (salon: string, prenom: string, emoji: string) => appeler<'ok' | 'plein' | 'meme_prenom'>('ajouter_place', { p_salon: salon, p_prenom: prenom, p_emoji: emoji });
+export const retirerPlace = (place: string) => appeler<void>('retirer_place', { p_place: place });
+export const donnerHote = (place: string) => appeler<void>('donner_hote', { p_place: place });
+export const reprendreHote = (salon: string) => appeler<boolean>('reprendre_hote', { p_salon: salon });
+export const masquerPhoto = (place: string, masquee: boolean) => appeler<void>('masquer_photo', { p_place: place, p_masquee: masquee });
+export const signaler = (place: string, motif: string) => appeler<void>('signaler', { p_place: place, p_motif: motif });
+
+export type Bonjour = { emoji: string; place: string };
+/** Écoute un salon. Le canal ne transporte qu'un numéro de version et les emojis de bonjour. */
+export async function ecouterSalon(id: string, ma: string, sur: { maj(): void; bonjour(b: Bonjour): void; presents(places: Set<string>): void; relie(ok: boolean): void }) {
+  const c = await client();
+  await c.realtime.setAuth();
+  const canal = c.channel(`salon:${id}`, { config: { private: true, presence: { key: ma } } });
+  canal
+    .on('broadcast', { event: 'maj' }, () => sur.maj())
+    .on('broadcast', { event: 'bonjour' }, ({ payload }) => sur.bonjour(payload as Bonjour))
+    .on('presence', { event: 'sync' }, () => sur.presents(new Set(Object.keys(canal.presenceState()))))
+    .subscribe((etat) => {
+      sur.relie(etat === 'SUBSCRIBED');
+      if (etat === 'SUBSCRIBED') void canal.track({ la: true });
+    });
+  return {
+    saluer: (b: Bonjour) => void canal.send({ type: 'broadcast', event: 'bonjour', payload: b }),
+    fermer: () => void c.removeChannel(canal),
+  };
+}
+
+// ------------------------------------------------------------- Compte
+export type Profil = { prenom: string; emoji: string; photo: string | null; points: number; parties: number; victoires: number; jeux: number };
+export type PartieJouee = { id: string; jeu: string; joueurs: number; finie_le: string; gagne: boolean; points: number };
+export type LigneClassement = { prenom: string; emoji: string; photo: string | null; points: number; moi: boolean };
+
+export const enregistrerProfil = () => appeler<void>('enregistrer_profil', moi());
+export const monProfil = () => appeler<Profil | null>('mon_profil');
+export const mesParties = () => appeler<PartieJouee[]>('mes_parties');
+export const classement = () => appeler<LigneClassement[]>('classement');
+export const nousEcrire = (genre: string, message: string, email: string) => appeler<void>('nous_ecrire', { ...moi(), p_genre: genre, p_message: message, p_email: email });
+
+/** Transforme l'invité en compte, pour qu'il garde ses parties. `mail` : il reste un lien à ouvrir. */
+export async function creerCompte(email: string, motDePasse: string): Promise<'ok' | 'mail'> {
+  await enregistrerProfil();
+  const c = await client();
+  const { data, error } = await c.auth.updateUser({ email, password: motDePasse }, { emailRedirectTo: accueil() });
+  if (error) throw traduire(error);
+  if (data.user.is_anonymous) return 'mail';
+  await c.auth.refreshSession();
+  return 'ok';
+}
+export async function seConnecter(email: string, motDePasse: string) {
+  const { error } = await (await client()).auth.signInWithPassword({ email, password: motDePasse });
+  if (error) throw traduire(error);
+}
+const accueil = () => location.origin + import.meta.env.BASE_URL;
+export async function connexionGoogle() {
+  const { error } = await (await client()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: accueil() } });
+  if (error) throw traduire(error);
+}
+let google: Promise<boolean> | undefined;
+/** Le bouton Google n'apparaît que lorsque la connexion Google est activée dans Supabase. */
+export const googleActif = () => (google ??= fetch(`${URL_}/auth/v1/settings`, { headers: { apikey: CLE } })
+  .then((r) => r.json()).then((r) => r.external?.google === true).catch(() => { google = undefined; return false; }));
+
+export async function motDePasseOublie(email: string) {
+  const { error } = await (await client()).auth.resetPasswordForEmail(email, { redirectTo: accueil() });
+  if (error) throw traduire(error);
+}
+export async function changerMotDePasse(motDePasse: string) {
+  const { error } = await (await client()).auth.updateUser({ password: motDePasse });
+  if (error) throw traduire(error);
+}
+/** Vrai si un mail de confirmation est parti vers la nouvelle adresse. */
+export async function changerEmail(email: string) {
+  const { data, error } = await (await client()).auth.updateUser({ email }, { emailRedirectTo: accueil() });
+  if (error) throw traduire(error);
+  return data.user.email !== email;
+}
+export async function seDeconnecter() {
+  await (await client()).auth.signOut({ scope: 'local' });
+}
+export async function supprimerCompte(photo: string | null) {
+  if (photo) await (await client()).storage.from('photos').remove([photo]);
+  await appeler<void>('supprimer_compte');
+  await seDeconnecter();
+}
+
+// ------------------------------------------------------------- Photos
+const adresses = new Map<string, Promise<string>>();
+export function photo(chemin: string): Promise<string> {
+  let p = adresses.get(chemin);
+  if (!p) {
+    p = client().then((c) => c.storage.from('photos').download(chemin)).then(({ data, error }) => {
+      if (error) throw traduire(error);
+      return URL.createObjectURL(data);
+    });
+    p.catch(() => adresses.delete(chemin));
+    adresses.set(chemin, p);
+  }
+  return p;
+}
+export async function envoyerPhoto(image: Blob, ancienne: string | null) {
+  const id = await session();
+  const c = await client();
+  const chemin = `${id}/${crypto.randomUUID()}.jpg`;
+  const { error } = await c.storage.from('photos').upload(chemin, image, { contentType: 'image/jpeg', cacheControl: '31536000' });
+  if (error) throw traduire(error);
+  await appeler<void>('enregistrer_photo', { p_chemin: chemin });
+  if (ancienne) void c.storage.from('photos').remove([ancienne]);
+}
+export async function retirerPhoto(ancienne: string | null) {
+  await appeler<void>('enregistrer_photo', { p_chemin: null });
+  if (ancienne) void (await client()).storage.from('photos').remove([ancienne]);
+}
+
+// ------------------------------------------------------------- Groupes
+export type GroupeDistant = { id: string; nom: string; membres: { prenom: string; emoji: string }[] };
+export async function groupesDistants() {
+  const { data, error } = await (await client()).from('groupes').select('id, nom, membres').order('maj_le', { ascending: false });
+  if (error) throw traduire(error);
+  return data as GroupeDistant[];
+}
+export async function garderGroupes(groupes: GroupeDistant[]) {
+  if (!groupes.length) return;
+  const { error } = await (await client()).from('groupes').upsert(groupes.map(({ id, nom, membres }) => ({ id, nom, membres })));
+  if (error) throw traduire(error);
+}
+export async function effacerGroupe(id: string) {
+  await (await client()).from('groupes').delete().eq('id', id);
+}

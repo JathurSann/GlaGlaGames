@@ -1,0 +1,244 @@
+@font-face {
+  font-family: Inter; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+:root {
+  --fond: #000; --bloc: #221820; --texte: #f5f5f7; --texte2: #ac98a3; --gris: #3a2a35; --gris-presse: #4b3845;
+  --trait: #3f2f39; --segment: #6e5866; --eteint: #55424e; --anneau: #94808a;
+  --fuchsia: #d61f8c; --fuchsia-presse: #ae1470; --lien: #ff7cc8; --marque: #e5399f; --erreur: #ff8a9b; --feuille: #2c2029;
+  --ressort: cubic-bezier(.34, 1.4, .64, 1); --doux: cubic-bezier(.32, .72, 0, 1);
+  --haut: max(env(safe-area-inset-top), 12px); --bas: max(env(safe-area-inset-bottom), 20px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--fond); overscroll-behavior: none }
+body {
+  color: var(--texte); font-family: -apple-system, BlinkMacSystemFont, Inter, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 17px; line-height: 23px; letter-spacing: -.022em; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+}
+button, input, textarea { font: inherit; letter-spacing: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; border-radius: 0 }
+button { text-align: inherit; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none }
+a { color: inherit; text-decoration: none }
+h1, h2, p, ol { margin: 0; padding: 0; font-weight: inherit }
+ol { list-style: none }
+input, textarea { outline: none; min-width: 0 }
+input::placeholder, textarea::placeholder { color: var(--texte2); opacity: 1 }
+:focus-visible { outline: 3px solid var(--marque); outline-offset: 3px }
+input:focus-visible, textarea:focus-visible, .page:focus { outline: none }
+svg { display: block; flex: none }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+/* ---------- Cadre et pages ---------- */
+#app { position: fixed; inset: 0; margin: auto; width: 100%; max-width: 460px; overflow: hidden }
+.page {
+  position: absolute; inset: 0; overflow: hidden auto; background: var(--fond); scrollbar-width: none;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+}
+.page::-webkit-scrollbar, .defile::-webkit-scrollbar { display: none }
+.corps { min-height: 100%; display: flex; flex-direction: column; padding: var(--haut) 20px calc(var(--bas) + 10px) }
+.corps.onglet { padding-bottom: calc(var(--bas) + 86px) }
+.corps.large { padding-inline: 16px }
+.centre { align-items: center; text-align: center }
+.pousse { margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; gap: 12px; width: 100% }
+
+/* Barre du haut : transparente, puis en verre dès que la page défile. */
+.nav {
+  position: sticky; top: 0; z-index: 5; flex: none; align-self: stretch;
+  margin: calc(-1 * var(--haut)) -20px 0; padding: var(--haut) 20px 8px;
+  display: flex; align-items: center; justify-content: space-between; min-height: 44px;
+}
+.large .nav { margin-inline: -16px; padding-inline: 20px }
+.nav::before {
+  content: ''; position: absolute; inset: 0 0 -14px; z-index: -1; opacity: 0; transition: opacity .25s; pointer-events: none;
+  background: linear-gradient(rgba(0, 0, 0, .86) 60%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  mask-image: linear-gradient(#000 65%, transparent); -webkit-mask-image: linear-gradient(#000 65%, transparent);
+}
+[data-defile] .nav::before { opacity: 1 }
+.nav-titre { flex: 1; text-align: center; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px }
+.nav-vide { width: 44px; height: 44px; flex: none }
+.nav .grand { font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -.025em; transform-origin: left center; transition: transform .3s var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px 0 4px }
+[data-defile] .nav .grand { transform: scale(.72) }
+
+/* ---------- Texte ---------- */
+.h1 { font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -.012em; text-align: center; text-wrap: balance }
+.sous { font-size: 19px; line-height: 23px; letter-spacing: 0; text-align: center; text-wrap: balance; margin-top: 6px }
+.h2 { margin: 22px 4px 12px; font-size: 21px; line-height: 25px; font-weight: 600; letter-spacing: -.012em }
+.etiquette { margin: 18px 16px 8px; font-size: 14px; line-height: 18px; font-weight: 600; letter-spacing: -.016em; color: var(--texte2) }
+.petit { font-size: 15px; line-height: 20px; color: var(--texte2) }
+.gris { color: var(--texte2) }
+.rose { color: var(--lien) }
+.erreur { margin: 8px 16px 0; font-size: 15px; line-height: 20px; color: var(--erreur); display: flex; gap: 6px; align-items: center }
+
+/* ---------- Boutons : ils s'enfoncent vite et reviennent avec un petit rebond ---------- */
+.presse { transition: transform .45s var(--ressort), background-color .2s, opacity .2s, box-shadow .2s }
+.presse:active:not(:disabled) { transform: scale(.955); transition-duration: .09s }
+.presse.doux:active:not(:disabled) { transform: scale(.98) }
+.bouton {
+  text-align: center; flex: 1; width: 100%; min-height: 50px; padding: 0 18px; border-radius: 980px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-weight: 600; background: var(--fuchsia); color: #fff; white-space: nowrap; position: relative;
+}
+.bouton:active:not(:disabled) { background: var(--fuchsia-presse) }
+.bouton.sec { background: var(--gris); color: var(--texte) }
+.bouton.sec:active:not(:disabled) { background: var(--gris-presse) }
+.bouton.danger { color: var(--erreur) }
+.bouton.blanc, .bouton.blanc:active:not(:disabled) { background: #fff; color: var(--fuchsia-presse) }
+.bouton.voile, .bouton.voile:active:not(:disabled) { background: rgba(0, 0, 0, .22); color: #fff }
+.bouton:disabled { opacity: .36; cursor: default }
+.bouton[data-attend] { opacity: 1 }
+.bouton[data-attend] > span { opacity: 0 }
+.bouton > span { transition: opacity .15s; display: flex; align-items: center; gap: 8px }
+.tourne { position: absolute; width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: tourner .7s linear infinite }
+@keyframes tourner { to { transform: rotate(1turn) } }
+.google { background: #131314; border: 1px solid #8e918f; color: #e3e3e3; font-family: Roboto, Arial, sans-serif; font-weight: 500; letter-spacing: 0 }
+.google:active:not(:disabled) { background: #2a2a2c }
+.rond { width: 44px; height: 44px; border-radius: 50%; background: var(--gris); display: flex; align-items: center; justify-content: center; flex: none }
+.rond:active { background: var(--gris-presse) }
+.rond.moyen { width: 50px; height: 50px }
+.rond.nu { background: none }
+.lien { min-height: 44px; padding: 0 8px; color: var(--lien); display: flex; align-items: center; justify-content: center; flex: 1 }
+.lien:active { opacity: .6 }
+.verre {
+  background: rgba(52, 38, 48, .78); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 6px 24px rgba(0, 0, 0, .5);
+}
+
+/* ---------- Blocs et lignes ---------- */
+.bloc { border-radius: 26px; background: var(--bloc); overflow: hidden; flex: none }
+.ligne {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 0 14px 0 18px; text-align: left; position: relative;
+}
+.ligne:not(:last-child)::after, .sepa:not(:last-child)::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--trait) }
+button.ligne { transition: background-color .3s }
+button.ligne:active { background: rgba(255, 255, 255, .07); transition-duration: 0s }
+.ligne .fl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+button.ligne > .chevron { transition: transform .3s var(--ressort) }
+button.ligne:active > .chevron { transform: translateX(4px) }
+.danger { color: var(--erreur) }
+.sepa { position: relative }
+
+.champ { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border-radius: 20px; background: var(--bloc); color: var(--texte2); box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow .2s, color .2s }
+.champ:focus-within { box-shadow: inset 0 0 0 1.5px var(--marque); color: var(--lien) }
+.champ[data-erreur] { box-shadow: inset 0 0 0 1.5px var(--erreur) }
+.champ input { flex: 1; height: 44px; color: var(--texte) }
+.champ .rond { margin-right: -10px; color: var(--texte) }
+.zone { display: block; width: 100%; height: 170px; padding: 16px 18px; border-radius: 26px; background: var(--bloc); resize: none; line-height: 24px; box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow .2s }
+.zone:focus { box-shadow: inset 0 0 0 1.5px var(--marque) }
+
+.bascule { width: 62px; height: 28px; border-radius: 14px; background: var(--eteint); padding: 2px; transition: background-color .25s; flex: none }
+.bascule i { display: block; width: 38px; height: 24px; border-radius: 12px; background: #fff; transition: transform .35s var(--ressort), width .2s }
+.bascule[data-oui] { background: var(--marque) }
+.bascule[data-oui] i { transform: translateX(20px) }
+.ligne:active .bascule i { width: 42px }
+.ligne:active .bascule[data-oui] i { transform: translateX(16px) }
+
+.segments { display: flex; padding: 3px; border-radius: 980px; background: var(--gris); flex: none }
+.segments button { flex: 1; height: 44px; border-radius: 980px; font-size: 15px; font-weight: 600; letter-spacing: -.016em; position: relative }
+.segments .pastille { position: absolute; inset: 0; border-radius: 980px; background: var(--segment) }
+.segments span { position: relative }
+
+.choix { width: 28px; height: 28px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; box-shadow: inset 0 0 0 1.5px var(--anneau); transition: background-color .2s, box-shadow .2s }
+.choix svg { transform: scale(0); transition: transform .35s var(--ressort) }
+.choix[data-oui] { background: var(--marque); box-shadow: none }
+.choix[data-oui] svg { transform: none }
+
+/* ---------- Avatars et jeux ---------- */
+.avatar { border-radius: 50%; display: flex; align-items: center; justify-content: center; line-height: 1; letter-spacing: 0; flex: none; overflow: hidden; transition: opacity .3s, filter .3s }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block }
+.avatar[data-absent] { opacity: .4; filter: grayscale(.6) }
+.pile { display: flex }
+.pile > * + * { margin-left: calc(var(--t) * -.3) }
+.pile > * { border: 3px solid var(--sur, var(--bloc)); border-radius: 50% }
+.modifiable { position: relative; flex: none; display: block }
+.modifiable .rond { position: absolute; right: -8px; bottom: -8px; background: var(--fuchsia); color: #fff; box-shadow: 0 0 0 4px var(--fond) }
+.icone-jeu { display: flex; align-items: center; justify-content: center; flex: none }
+.tuile { min-height: 148px; border-radius: 28px; background: var(--bloc); padding: 16px; text-align: left; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; font-weight: 600; line-height: 21px; letter-spacing: -.02em }
+.tuile .icone-jeu, .carte-jeu .icone-jeu { transition: transform .5s var(--ressort) }
+.tuile:active .icone-jeu, .carte-jeu:active .icone-jeu { transform: rotate(-8deg) scale(1.06) }
+.grille2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+.carte-jeu { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 0 16px 0 12px; border-radius: 26px; background: var(--bloc); text-align: left; flex: none }
+.pastille-ronde { width: 120px; height: 120px; border-radius: 50%; background: var(--bloc); color: var(--lien); display: flex; align-items: center; justify-content: center }
+
+/* ---------- Accueil ---------- */
+.heros { position: relative; min-height: 304px; border-radius: 36px; overflow: hidden; background: linear-gradient(150deg, #db379a, #d61f8c 70%); color: #fff; display: flex; flex-direction: column; justify-content: flex-end; padding: 20px; margin-top: 8px; flex: none }
+.heros-icone { position: absolute; right: 18px; top: 18px; transform-origin: 20% 90% }
+.rangee { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; scroll-snap-type: x proximity; scroll-padding: 16px; flex: none }
+.rangee > * { scroll-snap-align: start }
+.carte-groupe { flex: none; width: 214px; border-radius: 28px; background: var(--bloc); padding: 14px 16px 15px; text-align: left }
+
+.onglets { position: absolute; left: 20px; right: 20px; bottom: calc(var(--bas) + 2px); display: flex; gap: 10px; z-index: 20; transform-origin: 50% 100% }
+.onglets nav { flex: 1; display: flex; height: 60px; padding: 4px; border-radius: 30px }
+.onglets nav button { flex: 1; border-radius: 26px; position: relative; font-size: 12px; line-height: 15px; letter-spacing: -.01em; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; transition: color .2s }
+.onglets nav button svg { transition: transform .45s var(--ressort) }
+.onglets nav button:active svg { transform: scale(.84); transition-duration: .09s }
+.onglets nav [aria-current] { color: var(--lien); font-weight: 600 }
+.onglets .actif { position: absolute; inset: 0; border-radius: 26px; background: rgba(255, 255, 255, .09); z-index: -1 }
+.onglets .rond { width: 60px; height: 60px }
+
+/* ---------- Salon ---------- */
+.qr { width: 172px; height: 172px; border-radius: 18px; background: #fff; display: block }
+.code { font-size: 52px; line-height: 56px; font-weight: 600; letter-spacing: .06em; padding-left: .06em; margin-top: 10px; display: flex; justify-content: center }
+.places { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px }
+.place { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; line-height: 18px; width: 100%; position: relative }
+.place .nom { display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 100% }
+.place .nom span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.place .vole { position: absolute; top: 0; font-size: 34px; line-height: 1; letter-spacing: 0; pointer-events: none; z-index: 3 }
+.emojis-bonjour { display: flex; justify-content: space-between; border-radius: 36px; background: var(--bloc); padding: 10px 14px }
+.emojis-bonjour button { width: 52px; height: 52px; border-radius: 50%; font-size: 30px; line-height: 1; letter-spacing: 0 }
+.emojis-bonjour button:active:not(:disabled) { transform: scale(1.28) rotate(-8deg) }
+.cases { display: flex; gap: 10px; position: relative }
+.case { flex: 1; height: 84px; border-radius: 26px; background: var(--bloc); display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 600; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .2s }
+.case[data-actif] { box-shadow: inset 0 0 0 2px var(--marque) }
+.case[data-erreur] { box-shadow: inset 0 0 0 2px var(--erreur) }
+.cases input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 40px; text-transform: uppercase }
+.grille-emojis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; justify-items: center; border-radius: 26px; background: var(--bloc); padding: 16px 12px }
+.emoji { width: 46px; height: 46px; border-radius: 50%; font-size: 27px; line-height: 1; letter-spacing: 0; position: relative; display: flex; align-items: center; justify-content: center }
+.emoji .fond-choix { position: absolute; inset: 0; border-radius: 50%; background: var(--fuchsia) }
+.emoji b { position: relative; font-weight: 400 }
+
+/* ---------- Feuilles et bandeaux ---------- */
+.voile-feuille { position: absolute; inset: 0; background: rgba(0, 0, 0, .6); z-index: 40 }
+.feuille { position: absolute; left: 12px; right: 12px; bottom: calc(var(--bas) + 2px); z-index: 41; display: flex; flex-direction: column; gap: 10px; touch-action: none }
+.feuille-corps { border-radius: 28px; background: var(--feuille); overflow: hidden }
+.feuille .bouton { min-height: 54px }
+.toast { position: absolute; left: 20px; right: 20px; top: calc(var(--haut) + 4px); z-index: 60; display: flex; justify-content: center; pointer-events: none }
+.toast > div { border-radius: 26px; padding: 13px 20px; display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 20px; font-weight: 600 }
+
+/* ---------- Appareil photo, scanner, cadrage ---------- */
+.plein { position: absolute; inset: 0; background: linear-gradient(170deg, #4b3845, #221820); overflow: hidden }
+.plein video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.plein video.miroir { transform: scaleX(-1) }
+.trou { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); box-shadow: 0 0 0 200vmax rgba(0, 0, 0, .58), inset 0 0 0 3px #fff }
+.sur { position: relative; color: #fff }
+.declencheur { width: 84px; height: 84px; border-radius: 50%; border: 4px solid #fff; padding: 5px }
+.declencheur i { display: block; width: 100%; height: 100%; border-radius: 50%; background: #fff; transition: transform .3s var(--ressort) }
+.declencheur:active i { transform: scale(.84) }
+.cadre { position: relative; width: 100%; aspect-ratio: 350 / 430; border-radius: 28px; overflow: hidden; touch-action: none; background: var(--bloc); cursor: grab }
+.cadre img { position: absolute; left: 50%; top: 50%; max-width: none; user-select: none; -webkit-user-drag: none; pointer-events: none }
+.cadre .trou { width: 88.6%; aspect-ratio: 1; border-radius: 50%; top: 50%; pointer-events: none }
+input[type='range'] { flex: 1; height: 44px; accent-color: var(--marque) }
+
+.jauge { height: 8px; border-radius: 4px; background: rgba(0, 0, 0, .26); overflow: hidden }
+.jauge i { display: block; height: 100%; border-radius: 4px; background: #fff; transform-origin: left }
+.stat { flex: 1; border-radius: 22px; background: var(--bloc); padding: 14px 6px 15px; text-align: center }
+
+/* ---------- Mouvement au défilement et à l'arrivée ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .page:not([data-sens='-1']) .monte { animation: monter .5s var(--doux) backwards; animation-delay: calc(var(--i, 0) * 45ms) }
+  .heros-icone { animation: fete 1.1s .25s var(--ressort) backwards }
+  @supports (animation-timeline: view()) {
+    .defiler { animation: apparaitre linear both; animation-timeline: view(); animation-range: entry 0% entry 55% }
+    .heros-fond { animation: glisser linear both; animation-timeline: scroll(nearest); animation-range: 0 360px }
+  }
+}
+@keyframes monter { from { opacity: 0; transform: translateY(18px) } }
+@keyframes fete { from { opacity: 0; transform: rotate(-28deg) scale(.7) } }
+@keyframes apparaitre { from { opacity: .25; transform: translateY(26px) scale(.96) } }
+@keyframes glisser { to { transform: translateY(46px) rotate(9deg) } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01ms !important; animation-duration: .01ms !important } .tourne { animation-duration: 1.4s !important } }
+
+/* Petits téléphones : tout doit tenir sans défiler autant que possible. */
+@media (max-height: 740px) { .h1 { font-size: 34px; line-height: 38px } .heros { min-height: 270px } }
+@media (max-width: 350px) { .bouton { padding: 0 10px; font-size: 16px } .heros { min-height: 290px } .heros h2 { font-size: 29px !important } .heros-fond svg { width: 96px; height: 96px } }
+/* Sur ordinateur, l'app reste au format téléphone. */
+@media (min-width: 700px) and (min-height: 700px) { #app { max-height: 900px; border-radius: 48px; box-shadow: 0 0 0 1px var(--trait) } :root { --haut: 24px } }
