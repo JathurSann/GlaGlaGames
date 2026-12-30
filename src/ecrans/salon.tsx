@@ -9,7 +9,7 @@ import { nettoyerCode, pluriel } from '../lib/regles';
 import { photoMasqueePourMoi, relire, salonEnCours, saluer } from '../lib/salon';
 import { sentir } from '../lib/sensations';
 import * as serveur from '../lib/serveur';
-import type { NomJeu } from '../jeux/catalogue';
+import { jeuDe, type NomJeu } from '../jeux/catalogue';
 import { Alerte, Avatar, Bouton, Champ, Coche, Etiquette, GrilleEmojis, IconeJeu, Ligne, Message, Nav, Pastille, Rond, Titre } from '../ui/base';
 import { dire, Feuille } from '../ui/calques';
 import { direErreur, texteErreur } from '../ui/erreurs';
@@ -73,14 +73,13 @@ export function Salon({ code }: { code: string }) {
   const [feuille, setFeuille] = useState<'ajouter' | 'bientot' | 'quitter' | null>(null);
   const choisir = (p: serveur.Place) => { setGardee(p); setVisee(p); };
   const agir = (f: () => Promise<unknown>) => { setVisee(null); setFeuille(null); f().then(() => relire(), direErreur); };
-  const quitter = () => { setFeuille(null); const id = salon?.id; aller('/', { remplacer: true, sens: -1 }); if (id) serveur.quitterSalon(id).catch(() => {}); };
+  const quitter = () => { setFeuille(null); const id = salon?.id; local.changer({ salon: '' }); aller('/', { remplacer: true, sens: -1 }); if (id) serveur.quitterSalon(id).catch(() => {}); };
 
-  if (etat === 'parti') {
-    return <Message symbole={<Pastille icone={DoorClosed} />} titre="Tu n’es plus dans ce salon" boutons={<><CreerMien /><Bouton genre="sec" onClick={() => aller('/rejoindre', { remplacer: true, sens: 0 })}>Entrer un code</Bouton></>}>Il est fermé, ou l’hôte t’a retiré.</Message>;
-  }
+  if (etat === 'parti') return <SalonQuitte />;
   if (!salon) return <div className="corps"><Nav titre="Salon" versRetour="/" />{etat === 'perdu' ? <Perdu /> : <span className="tourne" style={{ position: 'static', margin: '34vh auto 0', width: 30, height: 30 }} />}</div>;
 
   const hote = salon.places.find((p) => p.hote);
+  const manque = 3 - salon.places.length;
   const masquee = gardee ? photoMasqueePourMoi(gardee) : false;
   return (
     <div className="corps">
@@ -93,9 +92,12 @@ export function Salon({ code }: { code: string }) {
           </div>
           <div style={{ marginTop: 16 }}><CarteJeu nom={salon.jeu} changer={() => aller(`/salon/${code}/jeux`)} /></div>
           <Presents taille={56} choisir={choisir} />
-          <div className="pousse" style={{ flexDirection: 'row' }}>
-            <Rond icone={UserPlus} classe="moyen" nom="Ajouter quelqu’un sans téléphone" onClick={() => setFeuille('ajouter')} />
-            <Bouton onClick={() => (salon.places.length < 3 ? dire('Il faut être au moins 3', true) : setFeuille('bientot'))}>Lancer la partie</Bouton>
+          <div className="pousse">
+            {manque > 0 && <p className="sous" style={{ margin: 0 }}>Il faut être 3 pour jouer à {salon.jeu}.</p>}
+            <div style={{ display: 'flex', gap: 12 }}>
+              <Rond icone={UserPlus} classe="moyen" nom="Ajouter quelqu’un sans téléphone" onClick={() => setFeuille('ajouter')} />
+              <Bouton genre={manque > 0 ? 'sec' : ''} desactive={manque > 0} onClick={() => (jeuDe(salon.jeu).jouable ? aller(`/salon/${code}/undercover`) : setFeuille('bientot'))}>{manque > 0 ? `Il manque ${pluriel(manque, 'joueur')}` : 'Lancer la partie'}</Bouton>
+            </div>
           </div>
         </>
       ) : (
@@ -137,23 +139,31 @@ export function Salon({ code }: { code: string }) {
         {salon.je_suis_hote && <p className="gris sepa" style={{ padding: '16px 18px', textAlign: 'center' }}>{salon.places.some((p) => p.avec_telephone && !p.moi) ? 'Quelqu’un d’autre deviendra l’hôte.' : 'Le salon fermera et son code ne marchera plus.'}</p>}
         <Ligne icone={LogOut} danger onClick={quitter}>Quitter le salon</Ligne>
       </Feuille>
-      <Feuille ouverte={etat === 'perdu'} fermer={() => void relire()} nom="Connexion perdue" annuler="Réessayer">
-        <div style={{ padding: '24px 22px 0', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <WifiOff size={44} strokeWidth={1.5} className="rose" />
-          <h2 style={{ marginTop: 12, fontSize: 21, lineHeight: '26px', fontWeight: 600 }}>Connexion perdue</h2>
-          <p className="gris" style={{ margin: '4px 0 18px' }}>Ta place est gardée. Tu reviens dès que le réseau est là.</p>
-        </div>
-        <Ligne onClick={() => aller('/telephone')}><span className="rose" style={{ display: 'block', textAlign: 'center' }}>Jouer sur un seul téléphone</span></Ligne>
-      </Feuille>
+      <FeuillePerdue />
     </div>
   );
 }
+/** Le réseau est tombé pendant qu'on était dans le salon ou dans une partie. */
+export function FeuillePerdue() {
+  const { etat } = salonEnCours.utiliser();
+  return (
+    <Feuille ouverte={etat === 'perdu'} fermer={() => void relire()} nom="Connexion perdue" annuler="Réessayer">
+      <div style={{ padding: '24px 22px 0', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <WifiOff size={44} strokeWidth={1.5} className="rose" />
+        <h2 style={{ marginTop: 12, fontSize: 21, lineHeight: '26px', fontWeight: 600 }}>Connexion perdue</h2>
+        <p className="gris" style={{ margin: '4px 0 18px' }}>Ta place est gardée. Tu reviens dès que le réseau est là.</p>
+      </div>
+      <Ligne onClick={() => aller('/telephone')}><span className="rose" style={{ display: 'block', textAlign: 'center' }}>Jouer sur un seul téléphone</span></Ligne>
+    </Feuille>
+  );
+}
+export const SalonQuitte = () => <Message symbole={<Pastille icone={DoorClosed} />} titre="Tu n’es plus dans ce salon" boutons={<><CreerMien /><Bouton genre="sec" onClick={() => aller('/rejoindre', { remplacer: true, sens: 0 })}>Entrer un code</Bouton></>}>Il est fermé, ou l’hôte t’a retiré.</Message>;
 function CreerMien() {
   const { creer, attend } = useCreerSalon();
   return <Bouton attend={attend} onClick={() => void creer()}>Créer mon salon</Bouton>;
 }
 /** Le salon n'a jamais pu s'ouvrir : l'écran entier le dit. */
-const Perdu = () => (
+export const Perdu = () => (
   <Message symbole={<Pastille icone={WifiOff} />} titre="Connexion perdue" boutons={<><Bouton onClick={() => void relire()}>Réessayer</Bouton><Bouton genre="sec" onClick={() => aller('/telephone')}>Jouer sur un seul téléphone</Bouton></>}>Ta place est gardée. Tu reviens dès que le réseau est là.</Message>
 );
 

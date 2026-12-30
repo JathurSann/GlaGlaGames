@@ -1,4 +1,4 @@
-import { PartyPopper, Pencil, Plus, Smartphone, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { DoorOpen, PartyPopper, Pencil, Plus, Smartphone, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState, type FormEvent } from 'react';
 import { JEUX, jeuDe, type NomJeu } from '../jeux/catalogue';
@@ -24,7 +24,7 @@ export function useCreerSalon() {
 }
 
 export function Accueil() {
-  const { prenom, emoji, groupes } = local.utiliser();
+  const { prenom, emoji, groupes, salon } = local.utiliser();
   const { profil, etat } = compte.utiliser();
   const { creer, attend } = useCreerSalon();
   const [jeu, setJeu] = useState<NomJeu | null>(null);
@@ -42,6 +42,11 @@ export function Accueil() {
           <Bouton genre="voile" onClick={() => aller('/telephone')}>Un téléphone</Bouton>
         </div>
       </section>
+      {salon && (
+        <button type="button" className="carte-jeu presse doux monte" style={{ marginTop: 12 }} onClick={() => aller(`/salon/${salon}`)}>
+          <span className="rond rose"><DoorOpen size={22} strokeWidth={1.8} /></span><span style={{ flex: 1, fontWeight: 600 }}>Salon {salon}</span><span className="rose">Revenir</span>
+        </button>
+      )}
       {groupes.length > 0 && (
         <>
           <h2 className="h2">Tes groupes</h2>
@@ -145,8 +150,9 @@ export function Telephone() {
       <Joueurs joueurs={joueurs} changer={changer} />
       <div style={{ marginTop: 12 }}><CarteJeu nom={l.jeu} changer={() => aller('/telephone/jeux')} /></div>
       <div className="pousse">
-        {joueurs.length < 3 && <p className="petit" style={{ textAlign: 'center' }}>Il faut être au moins 3 pour jouer.</p>}
-        <Bouton desactive={joueurs.length < 3} onClick={() => setBientot(true)}>Lancer la partie</Bouton>
+        {joueurs.length < 3 && <p className="petit" style={{ textAlign: 'center' }}>Il faut être 3 pour jouer à {l.jeu}.</p>}
+        <Bouton desactive={joueurs.length < 3} onClick={() => (jeuDe(l.jeu).jouable ? aller('/telephone/undercover') : setBientot(true))}>{joueurs.length < 3 ? `Il manque ${pluriel(3 - joueurs.length, 'joueur')}` : 'Lancer la partie'}</Bouton>
+        {l.partie && <Bouton genre="sec" onClick={() => aller('/telephone/partie')}>Reprendre la partie</Bouton>}
       </div>
       <Bientot jeu={l.jeu} ouvert={bientot} fermer={() => setBientot(false)} />
     </div>

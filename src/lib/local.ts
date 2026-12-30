@@ -1,4 +1,5 @@
 import type { NomJeu } from '../jeux/catalogue';
+import type { Partie, Reglages } from '../jeux/undercover/regles';
 import { creerMagasin } from './magasin';
 
 export type Joueur = { prenom: string; emoji: string };
@@ -17,12 +18,25 @@ export type Local = {
   jeu: NomJeu;
   groupes: Groupe[];
   photosMasquees: string[];
+  /** Le dernier salon où l'on est entré, pour y revenir si l'app a été fermée. */
+  salon: string;
+  /** Derniers réglages d'Undercover, avec le nombre de joueurs. */
+  undercover: (Reglages & { n: number }) | null;
+  /** Partie en cours sur ce téléphone. */
+  partie: Partie | null;
+  /** Paires de mots déjà vues sur ce téléphone, avec la date. */
+  motsVus: Record<string, number>;
+  /** Points de la soirée sur un seul téléphone, par prénom. */
+  scores: { le: number; points: Record<string, number> };
+  /** Dernière pause eau. */
+  eau: number;
 };
 
 const CLE = 'glaglagames';
 const VIDE: Local = {
   pret: false, prenom: '', emoji: '🐸', sansAlcool: true, sons: true, vibrations: true, pauseEau: true,
   joueurs: [], jeu: 'Undercover', groupes: [], photosMasquees: [],
+  salon: '', undercover: null, partie: null, motsVus: {}, scores: { le: 0, points: {} }, eau: 0,
 };
 
 function charger(): Local {

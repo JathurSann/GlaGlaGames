@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Gagnant, Reglages, Role } from '../jeux/undercover/regles';
 import { local } from './local';
 
 /** Le seul fichier qui parle à Supabase. Il n'est chargé qu'au premier besoin de réseau. */
@@ -22,7 +23,7 @@ export const sessionGardee = () => {
 
 function traduire(e: { message?: string; code?: string; status?: number; name?: string }): Erreur {
   if (/fetch|network|load failed|abort/i.test(e.message ?? '') || e.name === 'AuthRetryableFetchError') return new Erreur('reseau');
-  const connu = /^(pas_hote|refuse|trop_essais|non_connecte)$/.exec(e.message ?? '');
+  const connu = /^(pas_hote|pas_assez|refuse|trop_essais|non_connecte)$/.exec(e.message ?? '');
   return new Erreur(connu?.[1] ?? e.code ?? 'inconnue');
 }
 
@@ -52,7 +53,7 @@ const moi = () => { const { prenom, emoji } = local.lire(); return { p_prenom: p
 
 // ------------------------------------------------------------- Salons
 export type Place = { id: string; prenom: string; emoji: string; photo: string | null; photo_masquee: boolean; avec_telephone: boolean; hote: boolean; moi: boolean };
-export type Salon = { id: string; code: string; jeu: string; statut: 'attente' | 'en_cours' | 'ferme'; version: number; je_suis_hote: boolean; hote_absent: boolean; places: Place[] };
+export type Salon = { id: string; code: string; jeu: string; statut: 'attente' | 'en_cours' | 'ferme'; version: number; je_suis_hote: boolean; hote_absent: boolean; places: Place[]; partie: PartieSalon | null };
 export type Entree = 'ok' | 'introuvable' | 'ferme' | 'plein' | 'en_cours' | 'trop_essais' | `meme_prenom:${string}`;
 
 export const creerSalon = (jeu: string) => appeler<string>('creer_salon', { ...moi(), p_jeu: jeu });
@@ -67,6 +68,28 @@ export const donnerHote = (place: string) => appeler<void>('donner_hote', { p_pl
 export const reprendreHote = (salon: string) => appeler<boolean>('reprendre_hote', { p_salon: salon });
 export const masquerPhoto = (place: string, masquee: boolean) => appeler<void>('masquer_photo', { p_place: place, p_masquee: masquee });
 export const signaler = (place: string, motif: string) => appeler<void>('signaler', { p_place: place, p_motif: motif });
+
+// ------------------------------------------------------------- Undercover
+export type JoueurSalon = { id: string; prenom: string; emoji: string; vu: boolean; a_vote: boolean; sorti: boolean; parti: boolean; demande: boolean; score: number; role: Role | null };
+export type CarteSalon = { place: string; white: boolean; mot: string | null; demande: boolean };
+/** Ce que ce téléphone a le droit de savoir de la partie. `reste` : millisecondes avant la fin du temps. */
+export type PartieSalon = {
+  id: string; donne: number; tour: number; phase: 'cartes' | 'commence' | 'debat' | 'vote' | 'devine' | 'sortie' | 'fin'; reglages: Reglages; reste: number | null;
+  commence: string; sorti: string | null; egaux: string[] | null; essai: string | null; gagnant: Gagnant | null; infiltres: number | null; mots: [string, string] | null;
+  joueurs: JoueurSalon[]; cartes: CarteSalon[];
+};
+export const undercover = {
+  lancer: (salon: string, reglages: Reglages) => appeler<void>('undercover_lancer', { p_salon: salon, p_reglages: reglages }),
+  vu: (place: string) => appeler<void>('undercover_vu', { p_place: place }),
+  demander: (place: string) => appeler<void>('undercover_demander', { p_place: place }),
+  garder: (salon: string) => appeler<void>('undercover_garder', { p_salon: salon }),
+  changer: (salon: string, donne: number) => appeler<void>('undercover_changer', { p_salon: salon, p_donne: donne }),
+  avancer: (salon: string, vers: 'commence' | 'debat' | 'vote' | 'depouiller' | 'passer' | 'fin') => appeler<void>('undercover_avancer', { p_salon: salon, p_vers: vers }),
+  minute: (salon: string) => appeler<void>('undercover_minute', { p_salon: salon }),
+  voter: (place: string, cible: string) => appeler<void>('undercover_voter', { p_place: place, p_cible: cible }),
+  deviner: (place: string, mot: string) => appeler<void>('undercover_deviner', { p_place: place, p_mot: mot }),
+  temps: (salon: string) => appeler<void>('undercover_temps', { p_salon: salon }),
+};
 
 export type Bonjour = { emoji: string; place: string };
 /** Écoute un salon. Le canal ne transporte qu'un numéro de version et les emojis de bonjour. */

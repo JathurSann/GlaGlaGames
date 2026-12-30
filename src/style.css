@@ -133,7 +133,7 @@ button.ligne:active > .chevron { transform: translateX(4px) }
 .ligne:active .bascule[data-oui] i { transform: translateX(16px) }
 
 .segments { display: flex; padding: 3px; border-radius: 980px; background: var(--gris); flex: none }
-.segments button { flex: 1; height: 44px; border-radius: 980px; font-size: 15px; font-weight: 600; letter-spacing: -.016em; position: relative }
+.segments button { flex: 1; text-align: center; height: 44px; border-radius: 980px; font-size: 15px; font-weight: 600; letter-spacing: -.016em; position: relative }
 .segments .pastille { position: absolute; inset: 0; border-radius: 980px; background: var(--segment) }
 .segments span { position: relative }
 
@@ -242,3 +242,48 @@ input[type='range'] { flex: 1; height: 44px; accent-color: var(--marque) }
 @media (max-width: 350px) { .bouton { padding: 0 10px; font-size: 16px } .heros { min-height: 290px } .heros h2 { font-size: 29px !important } .heros-fond svg { width: 96px; height: 96px } }
 /* Sur ordinateur, l'app reste au format téléphone. */
 @media (min-width: 700px) and (min-height: 700px) { #app { max-height: 900px; border-radius: 48px; box-shadow: 0 0 0 1px var(--trait) } :root { --haut: 24px } }
+
+/* ---------- Undercover ---------- */
+.note { margin: 10px 16px 0; font-size: 14px; line-height: 19px; color: var(--texte2); text-align: center }
+.rang { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; flex: none }
+.compteur { display: flex; border-radius: 22px; background: var(--gris); margin-right: -6px }
+.compteur button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center }
+.compteur button:disabled { color: var(--eteint); cursor: default }
+.carte-secrete { flex: none; height: clamp(210px, calc(100dvh - 340px), 432px); margin-top: 22px; perspective: 1100px; display: flex }
+.carte-face, .carte-dessus { position: relative; flex: 1; border-radius: 40px; background: linear-gradient(150deg, #db379a, #d61f8c 70%); color: #fff; overflow: hidden; container-type: size; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+.carte-dessus { position: absolute; left: 20px; right: 20px; top: calc(var(--haut) + 58px); height: min(476px, 62vh); z-index: 30; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .45); pointer-events: none }
+.carte-titre { position: absolute; left: 0; right: 0; top: 28px; text-align: center; font-size: 21px; font-weight: 600; letter-spacing: -.012em }
+.face { position: absolute; inset: 40px 24px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center }
+.face .mot { margin-top: 4px; line-height: 1.1; font-weight: 600; letter-spacing: -.025em; text-wrap: balance }
+.face-aide { position: absolute; left: 0; right: 0; bottom: 26px }
+.empreinte { width: 92px; height: 92px; border-radius: 50%; background: var(--bloc); color: var(--lien); display: flex; align-items: center; justify-content: center; flex: none; touch-action: none; -webkit-touch-callout: none; transition: transform .45s var(--ressort), box-shadow .3s }
+.empreinte[data-on] { transform: scale(.92); box-shadow: 0 0 0 10px rgba(255, 124, 200, .16); transition-duration: .1s }
+.maintien { touch-action: none; -webkit-touch-callout: none }
+.grande-tete { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px 0 }
+.role { margin-top: 24px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px 0 12px; border-radius: 18px; background: var(--bloc); font-weight: 600; color: var(--lien) }
+.role[data-role='civil'] { color: var(--texte) }
+.egal { width: 168px; height: 168px; border-radius: 50%; background: var(--bloc); color: var(--lien); display: flex; align-items: center; justify-content: center; font-size: 110px; line-height: 1; padding-bottom: 16px }
+.presence { margin-top: 26px; padding: 24px 8px 22px; gap: 22px 8px; flex: none }
+.fait { position: absolute; right: -5px; bottom: -3px; width: 26px; height: 26px; border: 3px solid var(--bloc); border-radius: 50%; background: var(--fuchsia); color: #fff; display: flex; align-items: center; justify-content: center }
+.chrono { position: relative; width: min(336px, 88vw, 42vh); aspect-ratio: 1; margin: min(48px, 5vh) auto 0; flex: none; display: flex; align-items: center; justify-content: center; container-type: inline-size }
+.chrono svg { position: absolute; inset: 0; transform: rotate(-90deg); overflow: visible }
+.chrono circle { fill: none; stroke: var(--gris); stroke-width: 6 }
+.chrono .arc { stroke: var(--marque); stroke-linecap: round; transition: stroke-dasharray .3s linear }
+.chrono h1 { font-size: 31cqw; line-height: 1; font-weight: 600; letter-spacing: -.04em; font-variant-numeric: tabular-nums }
+.chrono.petit-chrono { width: min(220px, 30vh) }
+.chrono[data-urgent] h1 { color: var(--lien); animation: battre .5s var(--doux) }
+@keyframes battre { from { transform: scale(1.12) } }
+.deviner { width: 100%; height: 84px; border-radius: 26px; background: var(--bloc); font-size: 28px; font-weight: 600; letter-spacing: -.012em; text-align: center; padding: 0 18px; box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow .2s }
+.deviner:focus { box-shadow: inset 0 0 0 1.5px var(--marque) }
+.mot-fin { flex: 1; min-width: 0; border-radius: 26px; background: linear-gradient(150deg, #983475, #8a1259 70%); padding: 16px 8px 18px; text-align: center; container-type: inline-size }
+.mot-fin[data-clair] { background: linear-gradient(150deg, #db379a, #d61f8c 70%) }
+.mot-fin span { display: block; font-size: 15px; line-height: 20px; font-weight: 600 }
+.mot-fin b { display: block; margin-top: 2px; line-height: 1.15; font-weight: 600; letter-spacing: -.012em }
+.bandeau { position: absolute; left: 12px; right: 12px; top: calc(var(--haut) + 2px); z-index: 45; border-radius: 30px; background: var(--feuille); box-shadow: inset 0 0 0 1px var(--trait), 0 18px 50px rgba(0, 0, 0, .7); padding: 16px }
+.bandeau .bouton { min-height: 46px }
+.egaux { display: flex }
+.egaux span + span { margin-left: -11px }
+.egaux > span { border-radius: 50%; border: 6px solid var(--fond) }
+.bouton.serre { padding-inline: 8px }
+@container (max-height: 340px) { .face svg { width: 48px; height: 48px } .face h1:not(.mot) { font-size: 30px !important; line-height: 32px !important; margin: 6px 0 !important } .face h1 + p { font-size: 16px !important; line-height: 21px !important } .face > p[style*='28px'] { font-size: 22px !important; line-height: 26px !important; margin-top: 12px !important } .face .mot { padding-bottom: 34px } .face-aide { bottom: 14px; font-size: 14px !important } .carte-titre { top: 14px; font-size: 17px } }
+@media (max-height: 640px) { .empreinte { width: 72px; height: 72px } .carte-secrete { margin-top: 10px } .grande-tete .avatar { zoom: .72 } .egal { zoom: .72 } }

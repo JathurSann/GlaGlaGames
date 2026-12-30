@@ -5,7 +5,7 @@ export type Jeu = { nom: NomJeu; icone: LucideIcon; fond: string; encre: string;
 
 /** Ajouter un jeu commence ici. `jouable` passe à true quand ses écrans existent. */
 export const JEUX: Jeu[] = [
-  { nom: 'Undercover', icone: HatGlasses, fond: 'linear-gradient(150deg,#DB379A,#D61F8C 70%)', encre: '#fff', pitch: 'Tout le monde a le même mot, sauf un. À vous de le trouver.', jouable: false },
+  { nom: 'Undercover', icone: HatGlasses, fond: 'linear-gradient(150deg,#DB379A,#D61F8C 70%)', encre: '#fff', pitch: 'Tout le monde a le même mot, sauf un. À vous de le trouver.', jouable: true },
   { nom: 'Loup-Garou', icone: MoonStar, fond: 'linear-gradient(150deg,#712B54,#5E0C3D 70%)', encre: '#fff', pitch: 'La nuit, les loups choisissent une victime. Le jour, le village vote.', jouable: false },
   { nom: 'Je n’ai jamais', icone: CupSoda, fond: 'linear-gradient(150deg,#FFC4D9,#FFB3CE 70%)', encre: '#1D1D1F', pitch: 'Une phrase s’affiche. Ceux qui l’ont déjà fait se dénoncent.', jouable: false },
   { nom: 'Tu préfères', icone: Split, fond: 'linear-gradient(150deg,#983475,#8A1259 70%)', encre: '#fff', pitch: 'Deux choix, aucun de bon. Le groupe vote.', jouable: false },

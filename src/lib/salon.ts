@@ -5,8 +5,8 @@ import { sentir } from './sensations';
 import * as serveur from './serveur';
 
 /** `perdu` : plus de réseau. `parti` : retiré du salon, ou salon fermé. */
-type Etat = { code: string; salon: serveur.Salon | null; etat: 'charge' | 'ok' | 'perdu' | 'parti'; presents: Set<string> | null; bonjours: (serveur.Bonjour & { cle: number })[] };
-export const salonEnCours = creerMagasin<Etat>({ code: '', salon: null, etat: 'charge', presents: null, bonjours: [] });
+type Etat = { code: string; salon: serveur.Salon | null; etat: 'charge' | 'ok' | 'perdu' | 'parti'; presents: Set<string> | null; bonjours: (serveur.Bonjour & { cle: number })[]; finLe: number | null };
+export const salonEnCours = creerMagasin<Etat>({ code: '', salon: null, etat: 'charge', presents: null, bonjours: [], finLe: null });
 
 let canal: Awaited<ReturnType<typeof serveur.ecouterSalon>> | undefined;
 let tour = 0;
@@ -22,13 +22,18 @@ export async function relire() {
     const s = await serveur.lireSalon(code);
     if (ici !== tour || n < lecture) return;
     const avant = salonEnCours.lire().salon;
-    if (!s || s.statut === 'ferme') return salonEnCours.changer({ etat: 'parti' });
+    if (!s || s.statut === 'ferme') { if (local.lire().salon === code) local.changer({ salon: '' }); return salonEnCours.changer({ etat: 'parti' }); }
     if (avant && s.version < avant.version) return;
     if (avant) {
       if (s.places.length > avant.places.length) sentir('arrivee');
       else if (s.places.length < avant.places.length) sentir('depart');
     }
-    salonEnCours.changer({ salon: s, etat: 'ok' });
+    // L'heure de fin est calculée ici, à partir du temps restant : l'horloge du téléphone peut être fausse.
+    const reste = s.partie?.reste ?? null;
+    const neuve = reste === null ? null : Date.now() + reste;
+    const { finLe } = salonEnCours.lire();
+    salonEnCours.changer({ salon: s, etat: 'ok', finLe: neuve !== null && finLe !== null && Math.abs(neuve - finLe) < 900 ? finLe : neuve });
+    if (local.lire().salon !== code) local.changer({ salon: code });
     if (!canal) await ecouter(s, ici);
   } catch (e) {
     if (ici === tour && e instanceof serveur.Erreur && e.code === 'reseau') salonEnCours.changer({ etat: 'perdu' });
@@ -75,7 +80,7 @@ export function useSuivreSalon(code: string | null) {
   useEffect(() => {
     if (!code) return;
     tour++;
-    salonEnCours.changer((e) => ({ code, salon: e.salon?.code === code ? e.salon : null, etat: e.salon?.code === code ? 'ok' : 'charge', presents: null, bonjours: [] }));
+    salonEnCours.changer((e) => ({ code, salon: e.salon?.code === code ? e.salon : null, etat: e.salon?.code === code ? 'ok' : 'charge', presents: null, bonjours: [], finLe: e.salon?.code === code ? e.finLe : null }));
     void relire();
     const vie = setInterval(() => {
       const { salon } = salonEnCours.lire();

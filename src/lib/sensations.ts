@@ -16,11 +16,11 @@ function note(frequence: number, quand: number, duree = 0.12, volume = 0.06) {
   o.start(t);
   o.stop(t + duree);
 }
-const SONS = { arrivee: [523, 784], depart: [523, 392], emoji: [880], succes: [523, 659, 784], erreur: [220, 196] };
+const SONS = { arrivee: [523, 784], depart: [523, 392], emoji: [880], succes: [523, 659, 784], erreur: [220, 196], temps: [988, 988, 988] };
 
 export function sentir(quoi: keyof typeof SONS) {
   const r = local.lire();
-  if (r.vibrations) navigator.vibrate?.(quoi === 'erreur' ? [12, 60, 12] : 10);
+  if (r.vibrations) navigator.vibrate?.(quoi === 'erreur' ? [12, 60, 12] : quoi === 'temps' ? [90, 70, 90, 70, 160] : 10);
   if (!r.sons) return;
   try {
     audio ??= new AudioContext();
