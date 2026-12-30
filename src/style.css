@@ -60,6 +60,17 @@ svg { display: block; flex: none }
 .nav .grand { font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -.025em; transform-origin: left center; transition: transform .3s var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px 0 4px }
 [data-defile] .nav .grand { transform: scale(.72) }
 
+/* App installée sur iPhone. iOS 26 floute le haut de l'écran, sauf s'il y trouve une bande fixe, opaque,
+   de plus de 10 px et sans pointer-events: none. Elle tient dans la marge vide au-dessus des titres. */
+.bord-haut { display: none }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    .bord-haut { display: block; position: fixed; top: 0; left: 0; right: 0; height: 12px; background: #000; z-index: 100 }
+    /* Icônes ajoutées avant ce changement : la page s'arrêtait avant le bas de l'écran. */
+    html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))) }
+  }
+}
+
 /* ---------- Texte ---------- */
 .h1 { font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -.012em; text-align: center; text-wrap: balance }
 .sous { font-size: 19px; line-height: 23px; letter-spacing: 0; text-align: center; text-wrap: balance; margin-top: 6px }
