@@ -96,7 +96,7 @@ function Partie1({ p }: { p: Partie }) {
         <Nav titre="Vote" versRetour={() => faire({ ...p, phase: 'debat' })} />
         <div style={{ marginBottom: 18 }}><Titre sous="Votez à main levée, puis touche son prénom.">Qui sort ?</Titre></div>
         <ListeVote gens={vivants.map((i) => ({ ...p.joueurs[i], id: String(i) }))} choisi={choisi === null ? null : String(choisi)} choisir={(i) => setChoisi(+i)} />
-        <div className="pousse" style={{ gap: 10 }}>
+        <div className="pousse colle" style={{ gap: 10 }}>
           <Bouton desactive={choisi === null} onClick={() => faire(faireSortir(p, choisi))}>{choisi === null ? 'Choisis quelqu’un' : `Faire sortir ${p.joueurs[choisi].prenom}`}</Bouton>
           <div style={{ display: 'flex', gap: 10 }}><Bouton genre="sec" onClick={() => faire(faireSortir(p, null))}>Égalité</Bouton><Bouton genre="sec" onClick={() => faire(voterEnSecret(p))}>Voter en secret</Bouton></div>
         </div>
@@ -117,7 +117,7 @@ function Partie1({ p }: { p: Partie }) {
           <Nav titre={j.prenom} sansRetour droite={<Rang>{p.tour + 1}/{vivants.length}</Rang>} />
           <div style={{ marginBottom: 22 }}><Titre sous="Ton vote reste secret.">Qui ment ?</Titre></div>
           <ListeVote gens={vivants.filter((i) => i !== moi).map((i) => ({ ...p.joueurs[i], id: String(i) }))} choisi={choisi === null ? null : String(choisi)} choisir={(i) => setChoisi(+i)} />
-          <div className="pousse"><Bouton desactive={choisi === null} onClick={() => faire(voter(p, choisi!))}>{choisi === null ? 'Choisis quelqu’un' : `Voter contre ${p.joueurs[choisi].prenom}`}</Bouton></div>
+          <div className="pousse colle"><Bouton desactive={choisi === null} onClick={() => faire(voter(p, choisi!))}>{choisi === null ? 'Choisis quelqu’un' : `Voter contre ${p.joueurs[choisi].prenom}`}</Bouton></div>
         </Etape>
       )}{feuilles}
     </>;

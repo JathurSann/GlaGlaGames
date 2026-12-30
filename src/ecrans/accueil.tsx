@@ -1,4 +1,4 @@
-import { DoorOpen, PartyPopper, Pencil, Plus, Smartphone, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { DoorOpen, PartyPopper, Pencil, Plus, Smartphone, SquarePlus, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState, type FormEvent } from 'react';
 import { JEUX, jeuDe, type NomJeu } from '../jeux/catalogue';
@@ -24,7 +24,8 @@ export function useCreerSalon() {
 }
 
 export function Accueil() {
-  const { prenom, emoji, groupes, salon } = local.utiliser();
+  const { prenom, emoji, groupes, salon, installer } = local.utiliser();
+  const installee = matchMedia('(display-mode: standalone)').matches;
   const { profil, etat } = compte.utiliser();
   const { creer, attend } = useCreerSalon();
   const [jeu, setJeu] = useState<NomJeu | null>(null);
@@ -46,6 +47,14 @@ export function Accueil() {
         <button type="button" className="carte-jeu presse doux monte" style={{ marginTop: 12 }} onClick={() => aller(`/salon/${salon}`)}>
           <span className="rond rose"><DoorOpen size={22} strokeWidth={1.8} /></span><span style={{ flex: 1, fontWeight: 600 }}>Salon {salon}</span><span className="rose">Revenir</span>
         </button>
+      )}
+      {installer === 'propose' && !installee && (
+        <div className="carte-jeu monte" style={{ marginTop: 12, paddingRight: 6 }}>
+          <button type="button" style={{ flex: 1, minHeight: 72, display: 'flex', alignItems: 'center', gap: 14 }} onClick={() => { local.changer({ installer: 'vu' }); aller('/installer/accueil'); }}>
+            <span className="rond rose"><SquarePlus size={22} strokeWidth={1.8} /></span><span style={{ fontWeight: 600 }}>Garder l’app sous la main</span>
+          </button>
+          <Rond classe="nu gris" icone={X} taille={20} nom="Ne plus proposer" onClick={() => local.changer({ installer: 'vu' })} />
+        </div>
       )}
       {groupes.length > 0 && (
         <>
@@ -190,7 +199,9 @@ export function GroupeCreer() {
     if (!nom.trim()) return;
     garderGroupe({ id: crypto.randomUUID(), nom: nom.trim(), membres });
     dire('Groupe enregistré');
-    aller(matchMedia('(display-mode: standalone)').matches ? '/' : '/installer/accueil', { remplacer: true });
+    const proposer = local.lire().installer !== 'vu' && !matchMedia('(display-mode: standalone)').matches;
+    if (proposer) local.changer({ installer: 'vu' });
+    aller(proposer ? '/installer/accueil' : '/', { remplacer: true });
   };
   return (
     <form className="corps" onSubmit={enregistrer}>

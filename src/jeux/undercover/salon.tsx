@@ -161,7 +161,7 @@ function EnJeu({ salon, p }: { salon: serveur.Salon; p: serveur.PartieSalon }) {
         <Nav titre={amoi ? 'Vote' : j.prenom} sansRetour droite={<Temps ms={ms} />} />
         <div style={{ marginBottom: 22 }}><Titre sous="Ton vote reste secret.">Qui ment ?</Titre></div>
         <ListeVote gens={vivants.filter((x) => x.id !== c.place).map((x) => tete(x.id))} choisi={cible?.id ?? null} choisir={setChoisi} />
-        <div className="pousse"><Bouton attend={attend} desactive={!cible} onClick={() => { agir(() => undercover.voter(c.place, cible!.id)); setChoisi(null); }}>{cible ? `Voter contre ${cible.prenom}` : 'Choisis quelqu’un'}</Bouton></div>
+        <div className="pousse colle"><Bouton attend={attend} desactive={!cible} onClick={() => { agir(() => undercover.voter(c.place, cible!.id)); setChoisi(null); }}>{cible ? `Voter contre ${cible.prenom}` : 'Choisis quelqu’un'}</Bouton></div>
       </>);
     }
     const faits = vivants.filter((j) => j.a_vote).length;

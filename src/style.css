@@ -41,6 +41,9 @@ svg { display: block; flex: none }
 .corps.large { padding-inline: 16px }
 .centre { align-items: center; text-align: center }
 .pousse { margin-top: auto; padding-top: 24px; display: flex; flex-direction: column; gap: 12px; width: 100% }
+/* Le bouton reste visible quand la liste est plus longue que l'écran. */
+.pousse.colle { position: sticky; bottom: calc(var(--bas) + 10px); z-index: 4 }
+.pousse.colle::before { content: ''; position: absolute; inset: 0 -20px calc(-1 * (var(--bas) + 10px)); z-index: -1; background: linear-gradient(transparent, #000 24px); pointer-events: none }
 
 /* Barre du haut : transparente, puis en verre dès que la page défile. */
 .nav {
@@ -249,7 +252,7 @@ input[type='range'] { flex: 1; height: 44px; accent-color: var(--marque) }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01ms !important; animation-duration: .01ms !important } .tourne { animation-duration: 1.4s !important } }
 
 /* Petits téléphones : tout doit tenir sans défiler autant que possible. */
-@media (max-height: 740px) { .h1 { font-size: 34px; line-height: 38px } .heros { min-height: 270px } }
+@media (max-height: 740px) { .h1 { font-size: 34px; line-height: 38px } .heros { min-height: 284px } .heros-fond svg { width: 88px; height: 88px } }
 @media (max-width: 350px) { .bouton { padding: 0 10px; font-size: 16px } .heros { min-height: 290px } .heros h2 { font-size: 29px !important } .heros-fond svg { width: 96px; height: 96px } }
 /* Sur ordinateur, l'app reste au format téléphone. */
 @media (min-width: 700px) and (min-height: 700px) { #app { max-height: 900px; border-radius: 48px; box-shadow: 0 0 0 1px var(--trait) } :root { --haut: 24px } }

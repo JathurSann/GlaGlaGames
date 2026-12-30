@@ -30,13 +30,15 @@ export type Local = {
   scores: { le: number; points: Record<string, number> };
   /** Dernière pause eau. */
   eau: number;
+  /** Après la première partie, l'accueil propose une fois d'ajouter l'app à l'écran d'accueil. */
+  installer: 'non' | 'propose' | 'vu';
 };
 
 const CLE = 'glaglagames';
 const VIDE: Local = {
   pret: false, prenom: '', emoji: '🐸', sansAlcool: true, sons: true, vibrations: true, pauseEau: true,
   joueurs: [], jeu: 'Undercover', groupes: [], photosMasquees: [],
-  salon: '', undercover: null, partie: null, motsVus: {}, scores: { le: 0, points: {} }, eau: 0,
+  salon: '', undercover: null, partie: null, motsVus: {}, scores: { le: 0, points: {} }, eau: 0, installer: 'non',
 };
 
 function charger(): Local {

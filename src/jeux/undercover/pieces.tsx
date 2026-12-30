@@ -341,6 +341,8 @@ export function Deviner({ valider, attend }: { valider: (mot: string) => void; a
 const TITRES: Record<Gagnant, string> = { civils: 'Les civils ont gagné', infiltres: 'Les infiltrés ont gagné', white: 'Mr. White a trouvé le mot' };
 export type JoueurFin = Tete & { id: string; role: Role; parti?: boolean; score: number };
 export function Fin({ gagnant, mots, joueurs, compte, profil, children }: { gagnant: Gagnant; mots: [string, string]; joueurs: JoueurFin[]; compte: Reglages['compte']; profil?: number; children: ReactNode }) {
+  // Première partie finie : l'accueil proposera d'ajouter l'app à l'écran d'accueil.
+  useEffect(() => { if (local.lire().installer === 'non') local.changer({ installer: 'propose' }); }, []);
   const gagnants = joueurs.filter((j) => aGagne(j.role, gagnant));
   const perdants = joueurs.filter((j) => !aGagne(j.role, gagnant) && !j.parti);
   const scores = joueurs.filter((j) => !j.parti && j.score > 0).sort((a, b) => b.score - a.score);
@@ -366,7 +368,7 @@ export function Fin({ gagnant, mots, joueurs, compte, profil, children }: { gagn
       </>) : (perdants.length > 0 && <>
         <Etiquette>À boire</Etiquette>
         <Bloc>{perdants.length < 3 ? perdants.map((j) => <div key={j.id} className="ligne" style={{ minHeight: 60 }}><Avatar emoji={j.emoji} photo={j.photo} taille={40} /><span className="fl">{j.prenom}</span><span className="gris">2 gorgées</span></div>)
-          : <div className="ligne" style={{ minHeight: 60 }}><Pile emojis={perdants.map((j) => j.emoji)} taille={perdants.length > 6 ? 26 : 34} /><span className="fl" /><span className="gris">2 gorgées chacun</span></div>}</Bloc>
+          : <div className="ligne" style={{ minHeight: 60, justifyContent: 'space-between', ...(perdants.length > 4 && { flexWrap: 'wrap', gap: '6px 14px', padding: '12px 18px' }) }}><Pile emojis={perdants.map((j) => j.emoji)} taille={perdants.length > 6 ? 30 : 34} /><span className="gris" style={{ whiteSpace: 'nowrap' }}>2 gorgées chacun</span></div>}</Bloc>
       </>)}
       {profil !== undefined && <><div style={{ height: 12 }} /><Bloc><div className="ligne" style={{ minHeight: 60 }}><span className="rond rose" style={{ width: 40, height: 40 }}><Trophy size={21} strokeWidth={1.8} /></span><span className="fl">Sur ton profil</span><span className="gris">+{points} points</span></div></Bloc></>}
       <div className="pousse" style={{ gap: 10 }}>{children}</div>
