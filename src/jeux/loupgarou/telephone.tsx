@@ -31,9 +31,9 @@ export function PartieTelephone() {
   return vue && <EnJeu p={vue} />;
 }
 
-/** Ce que la voix dit pour endormir ceux qui viennent de jouer, puis pour réveiller les suivants. La dernière phrase s'affiche. */
+/** Ce que la voix dit pour endormir ceux qui viennent de jouer, puis pour réveiller les suivants. Tout s'affiche, pour qui préfère lire à voix haute. */
 const PAROLES: Record<Moment, { endort?: string; dit: string }> = {
-  fermer: { dit: 'La nuit tombe sur le village.' },
+  fermer: { dit: 'La nuit tombe sur le village. Fermez tous les yeux.' },
   cupidon: { dit: 'Cupidon, ouvre les yeux et choisis deux joueurs.' },
   amoureux: { endort: 'Cupidon, touche l’épaule des deux amoureux, puis referme les yeux.', dit: 'Les amoureux, ouvrez les yeux et regardez-vous.' },
   voyante: { dit: 'Voyante, ouvre les yeux et choisis un joueur.' },
@@ -141,7 +141,7 @@ function Nuit({ p, faire }: { p: Partie; faire: (p: Partie) => void }) {
   // La première phrase part avec le bouton « Lancer la nuit » : sans appui, un téléphone reste muet.
   const lire = () => parler(...(endort ? [endort] : []), dit);
   useEffect(() => { if (moment !== 'fermer') lire(); }, []); // eslint-disable-line
-  const voix = <button type="button" className="voix presse" onClick={lire} aria-label={`Répéter : ${dit}`}><span><Volume2 size={20} strokeWidth={1.8} />{dit}</span></button>;
+  const voix = <button type="button" className="voix presse" onClick={lire} aria-label={`Répéter : ${endort ? `${endort} ` : ''}${dit}`}><span><Volume2 size={20} strokeWidth={1.8} />{endort ? `${endort} ` : ''}{dit}</span></button>;
   const gens = enJeu(p);
   const tete = (id: string | null | undefined) => p.joueurs.find((j) => j.id === id)!;
   const vise = choisis[0] ? tete(choisis[0]) : null;
