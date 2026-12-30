@@ -204,7 +204,12 @@ export function SalonJeux({ code }: { code: string }) {
       <Nav titre="Choisir un jeu" versRetour={`/salon/${code}`} />
       <ListeJeux valeur={jeu} changer={setChoisi} />
       <div className="pousse"><Bouton desactive={!salon} onClick={() => {
-        if (salon && choisi && choisi !== salon.jeu) { local.changer({ jeu: choisi }); serveur.choisirJeu(salon.id, choisi).then(relire, direErreur); }
+        if (salon && choisi && choisi !== salon.jeu) { 
+          local.changer({ jeu: choisi });
+          // Affiché tout de suite : sur un réseau lent, « Lancer la partie » ouvrirait sinon l'ancien jeu.
+          salonEnCours.changer({ salon: { ...salon, jeu: choisi } });
+          serveur.choisirJeu(salon.id, choisi).then(relire, (e) => { direErreur(e); void relire(); });
+        }
         retour(`/salon/${code}`);
       }}>Choisir ce jeu</Bouton></div>
     </div>
