@@ -84,7 +84,7 @@ function depart(n: number): Reglages {
   return regler({ ...base, ...(u?.n === n ? { undercovers: u.undercovers, white: u.white } : conseil(n)) }, n);
 }
 const NOTES = { soft: 'Des mots pour tout le monde.', hard: 'Des mots osés, entre adultes.', mixte: 'Des mots soft et des mots hard mélangés.' };
-const Compteur = ({ quoi, moins, plus, bas, haut }: { quoi: string; moins: () => void; plus: () => void; bas: boolean; haut: boolean }) => (
+export const Compteur = ({ quoi, moins, plus, bas, haut }: { quoi: string; moins: () => void; plus: () => void; bas: boolean; haut: boolean }) => (
   <span className="compteur">
     <button type="button" className="presse" aria-label={`${quoi} de moins`} disabled={bas} onClick={moins}><Minus size={18} /></button>
     <button type="button" className="presse" aria-label={`${quoi} de plus`} disabled={haut} onClick={plus}><Plus size={18} /></button>
@@ -151,14 +151,15 @@ export const Face = ({ mot, aide }: { mot: string | null; aide?: string }) => mo
 ) : (
   <div className="face"><p style={{ fontSize: 19 }}>Ton mot</p><h1 className="mot" style={{ fontSize: tailleMot(mot, 64) }}>{mot}</h1>{aide && <p className="face-aide">{aide}</p>}</div>
 );
-export function CarteSecrete({ mot, neuf, boutons }: { mot: string | null; neuf?: boolean; boutons: ReactNode }) {
+/** `face` et `titre` : la carte d'un autre jeu. */
+export function CarteSecrete({ mot = null, neuf, boutons, face, titre = 'Undercover' }: { mot?: string | null; neuf?: boolean; boutons: ReactNode; face?: ReactNode; titre?: string }) {
   const { on, props } = useMaintien();
   return (
     <>
       <div className="carte-secrete">
-        <motion.div key={on ? 'vue' : 'cachee'} className="carte-face" initial={{ rotateY: on ? -80 : 80 }} animate={{ rotateY: 0 }} transition={{ type: 'spring', stiffness: 520, damping: 30 }}>
-          <div className="carte-titre">Undercover</div>
-          {on ? <Face mot={mot} aide="Tu pourras le revoir pendant le débat." /> : (
+        <motion.div key={on ? 'vue' : 'cachee'} className="carte-face" data-jeu={titre} initial={{ rotateY: on ? -80 : 80 }} animate={{ rotateY: 0 }} transition={{ type: 'spring', stiffness: 520, damping: 30 }}>
+          <div className="carte-titre">{titre}</div>
+          {on ? face ?? <Face mot={mot} aide="Tu pourras le revoir pendant le débat." /> : (
             <div className="face"><EyeOff size={96} strokeWidth={0.9} /><p style={{ marginTop: 24, maxWidth: 280, fontSize: 28, lineHeight: '32px', fontWeight: 600, letterSpacing: '-.012em', textWrap: 'balance' }}>{neuf ? 'Nouveaux mots, nouvelle carte' : 'Personne ne regarde ton écran ?'}</p></div>
           )}
         </motion.div>
@@ -172,12 +173,12 @@ export function CarteSecrete({ mot, neuf, boutons }: { mot: string | null; neuf?
   );
 }
 /** « Ma carte », pendant le débat : la carte s'affiche par-dessus tant qu'on appuie. */
-export function RevoirMaCarte({ mot }: { mot: string | null }) {
+export function RevoirMaCarte({ mot = null, face, jeu }: { mot?: string | null; face?: ReactNode; jeu?: string }) {
   const { on, props } = useMaintien();
   return (
     <>
       <button type="button" className="bouton sec presse maintien" aria-label="Maintenir pour revoir ta carte" {...props}><span><Eye size={19} strokeWidth={1.8} />Ma carte</span></button>
-      {on && createPortal(<motion.div className="carte-dessus" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 520, damping: 30 }}><Face mot={mot} aide="Relâche pour le cacher." /></motion.div>, document.getElementById('app')!)}
+      {on && createPortal(<motion.div className="carte-dessus" data-jeu={jeu} initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 520, damping: 30 }}>{face ?? <Face mot={mot} aide="Relâche pour le cacher." />}</motion.div>, document.getElementById('app')!)}
     </>
   );
 }

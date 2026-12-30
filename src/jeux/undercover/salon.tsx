@@ -23,8 +23,8 @@ const vide = <span className="tourne" style={{ position: 'static', margin: '34vh
 export function useSuivrePartie(code: string | null) {
   const { salon } = salonEnCours.utiliser();
   const { chemin: ici } = chemin.utiliser();
-  const lancee = code !== null && salon?.code === code && salon.statut === 'en_cours' && (!!salon.partie || !!salon.purple);
-  const vers = `/salon/${code}/${salon?.purple ? 'purple/partie' : 'partie'}`;
+  const lancee = code !== null && salon?.code === code && salon.statut === 'en_cours' && (!!salon.partie || !!salon.purple || !!salon.loup);
+  const vers = `/salon/${code}/${salon?.loup ? 'loup-garou/' : salon?.purple ? 'purple/' : ''}partie`;
   useEffect(() => { if (lancee && ici !== vers) aller(vers, { remplacer: true }); }, [lancee, ici, vers]);
 }
 
@@ -42,7 +42,7 @@ export function OptionsSalon({ code }: { code: string }) {
 
 export function PartieSalon({ code }: { code: string }) {
   const { salon, etat } = salonEnCours.utiliser();
-  const absente = !!salon && !salon.partie && !salon.purple && etat !== 'parti';
+  const absente = !!salon && !salon.partie && !salon.purple && !salon.loup && etat !== 'parti';
   useEffect(() => { if (absente && chemin.lire().chemin === `/salon/${code}/partie`) aller(`/salon/${code}`, { remplacer: true, sens: -1 }); }, [absente, code]);
   if (etat === 'parti') return <SalonQuitte />;
   if (!salon?.partie) return <div className="corps">{etat === 'perdu' ? <Perdu /> : vide}</div>;

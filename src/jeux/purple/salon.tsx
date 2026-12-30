@@ -31,7 +31,7 @@ export function OptionsSalon({ code }: { code: string }) {
 
 export function PartieSalon({ code }: { code: string }) {
   const { salon, etat } = salonEnCours.utiliser();
-  const absente = !!salon && !salon.purple && !salon.partie && etat !== 'parti';
+  const absente = !!salon && !salon.purple && !salon.partie && !salon.loup && etat !== 'parti';
   useEffect(() => { if (absente && chemin.lire().chemin === `/salon/${code}/purple/partie`) aller(`/salon/${code}`, { remplacer: true, sens: -1 }); }, [absente, code]);
   if (etat === 'parti') return <SalonQuitte />;
   if (!salon?.purple) return <div className="corps">{etat === 'perdu' ? <Perdu /> : vide}</div>;

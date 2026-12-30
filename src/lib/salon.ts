@@ -31,7 +31,7 @@ export async function relire() {
       else if (s.places.length < avant.places.length) sentir('depart');
     }
     // L'heure de fin est calculée ici, à partir du temps restant : l'horloge du téléphone peut être fausse.
-    const reste = (s.partie ?? s.purple)?.reste ?? null;
+    const reste = (s.partie ?? s.purple ?? s.loup)?.reste ?? null;
     const neuve = reste === null ? null : Date.now() + reste;
     const { finLe } = salonEnCours.lire();
     salonEnCours.changer({ salon: s, etat: 'ok', finLe: neuve !== null && finLe !== null && Math.abs(neuve - finLe) < 900 ? finLe : neuve });

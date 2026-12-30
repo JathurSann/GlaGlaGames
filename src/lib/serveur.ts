@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Gagnant as GagnantLoup, Reglages as ReglagesLoup, Role as RoleLoup } from '../jeux/loupgarou/regles';
 import type { Reglages as ReglagesPurple, JoueurPurple, Table } from '../jeux/purple/regles';
 import type { Gagnant, Reglages, Role } from '../jeux/undercover/regles';
 import { local } from './local';
@@ -54,7 +55,7 @@ const moi = () => { const { prenom, emoji } = local.lire(); return { p_prenom: p
 
 // ------------------------------------------------------------- Salons
 export type Place = { id: string; prenom: string; emoji: string; photo: string | null; photo_masquee: boolean; avec_telephone: boolean; hote: boolean; moi: boolean };
-export type Salon = { id: string; code: string; jeu: string; statut: 'attente' | 'en_cours' | 'ferme'; version: number; je_suis_hote: boolean; hote_absent: boolean; places: Place[]; partie: PartieSalon | null; purple?: PurpleSalon | null };
+export type Salon = { id: string; code: string; jeu: string; statut: 'attente' | 'en_cours' | 'ferme'; version: number; je_suis_hote: boolean; hote_absent: boolean; places: Place[]; partie: PartieSalon | null; purple?: PurpleSalon | null; loup?: LoupSalon | null };
 export type Entree = 'ok' | 'introuvable' | 'ferme' | 'plein' | 'en_cours' | 'trop_essais' | `meme_prenom:${string}`;
 
 export const creerSalon = (jeu: string) => appeler<string>('creer_salon', { ...moi(), p_jeu: jeu });
@@ -100,6 +101,29 @@ export const purple = {
   jouer: (place: string, coup: number, action: string) => appeler<void>('purple_jouer', { p_place: place, p_coup: coup, p_action: action }),
   sauter: (salon: string, coup: number) => appeler<void>('purple_sauter', { p_salon: salon, p_coup: coup }),
   terminer: (salon: string) => appeler<void>('purple_terminer', { p_salon: salon }),
+};
+
+// ------------------------------------------------------------- Loup-Garou
+export type JoueurLoup = { id: string; prenom: string; emoji: string; vu: boolean; a_vote: boolean; sorti: boolean; parti: boolean; score: number; role: RoleLoup | null };
+/** La carte d'un joueur tenu par ce téléphone. `meute` : les autres loups. `vus` : ce que la voyante a vu. `amour` : son amoureux. `victime` : ce que voit la sorcière. */
+export type CarteLoup = {
+  place: string; role: RoleLoup; cible: string | null; fait: boolean; meute: { id: string; cible: string | null }[] | null; vus: { id: string; role: RoleLoup }[];
+  amour: string | null; vie: boolean; mort: boolean; victime: string | null;
+};
+export type PhaseLoup = 'cartes' | 'nuit' | 'nuit2' | 'matin' | 'chasse' | 'tir' | 'debat' | 'vote' | 'resultat' | 'sortie' | 'fin';
+export type LoupSalon = {
+  id: string; reglages: ReglagesLoup; phase: PhaseLoup; tour: number; jour: boolean; reste: number | null; sortis: string[]; tireur: string | null; elu: string | null; egaux: string[] | null; revote: boolean;
+  gagnant: GagnantLoup | null; loups: number; amour: string[] | null; voix: { de: string; pour: string }[] | null; joueurs: JoueurLoup[]; cartes: CarteLoup[];
+};
+export const loup = {
+  lancer: (salon: string, reglages: ReglagesLoup) => appeler<void>('loup_lancer', { p_salon: salon, p_reglages: reglages }),
+  vu: (place: string) => appeler<void>('loup_vu', { p_place: place }),
+  /** Un choix de nuit, un vote ou un tir. `tour` évite qu'un choix en retard compte pour la suite. */
+  agir: (place: string, tour: number, action: 'viser' | 'choisir' | 'dormir' | 'potions' | 'voter' | 'tirer', a: string | null = null, b: string | null = null, vie = false) =>
+    appeler<void>('loup_agir', { p_place: place, p_tour: tour, p_action: action, p_a: a, p_b: b, p_vie: vie }),
+  avancer: (salon: string, tour: number, de: PhaseLoup) => appeler<void>('loup_avancer', { p_salon: salon, p_tour: tour, p_de: de }),
+  minute: (salon: string) => appeler<void>('loup_minute', { p_salon: salon }),
+  temps: (salon: string) => appeler<void>('loup_temps', { p_salon: salon }),
 };
 
 export type Bonjour = { emoji: string; place: string };
