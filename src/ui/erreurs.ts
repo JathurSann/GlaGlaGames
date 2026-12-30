@@ -15,7 +15,7 @@ export function texteErreur(e: unknown): string {
     case 'over_email_send_rate_limit': return 'Trop de mails envoyés. Réessaie dans une heure.';
     case 'over_request_rate_limit': case 'trop_essais': return 'Trop d’essais. Attends quelques minutes.';
     case 'pas_hote': return 'Seul l’hôte peut faire ça.';
-    case 'pas_assez': return 'Il faut être au moins 3 pour jouer.';
+    case 'pas_assez': return 'Vous n’êtes pas assez pour jouer.';
     default: return 'Ça n’a pas marché. Réessaie.';
   }
 }

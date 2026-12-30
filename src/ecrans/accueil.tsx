@@ -81,7 +81,7 @@ export function Accueil() {
       <Feuille ouverte={jeu !== null} fermer={() => setJeu(null)} nom={vu}>
         <div className="sepa" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 18 }}>
           <IconeJeu nom={vu} taille={56} />
-          <div><div style={{ fontSize: 19, lineHeight: '24px', fontWeight: 600 }}>{vu}</div><div className="petit">{jeuDe(vu).pitch}{!jeuDe(vu).jouable && ' Bientôt jouable.'}</div></div>
+          <div><div style={{ fontSize: 19, lineHeight: '24px', fontWeight: 600 }}>{vu}</div><div className="petit">{jeuDe(vu).pitch}{!jeuDe(vu).chemin && ' Bientôt jouable.'}</div></div>
         </div>
         <Ligne icone={Users} onClick={() => { setJeu(null); local.changer({ jeu: vu }); void creer(vu); }}>Créer un salon</Ligne>
         <Ligne icone={Smartphone} onClick={() => { setJeu(null); local.changer({ jeu: vu }); aller('/telephone'); }}>Jouer sur un seul téléphone</Ligne>
@@ -96,7 +96,7 @@ export function ListeJeux({ valeur, changer }: { valeur: string; changer: (n: No
       {JEUX.map((j) => (
         <button key={j.nom} type="button" role="radio" aria-checked={j.nom === valeur} className="ligne" style={{ minHeight: 84, padding: '0 18px 0 14px', fontSize: 19, letterSpacing: '-.012em', fontWeight: 600 }} onClick={() => changer(j.nom)}>
           <IconeJeu nom={j.nom} taille={56} />
-          <span className="fl">{j.nom}{!j.jouable && <span className="petit" style={{ display: 'block', fontWeight: 400 }}>Bientôt jouable</span>}</span><Coche oui={j.nom === valeur} />
+          <span className="fl">{j.nom}{!j.chemin && <span className="petit" style={{ display: 'block', fontWeight: 400 }}>Bientôt jouable</span>}</span><Coche oui={j.nom === valeur} />
         </button>
       ))}
     </div>
@@ -151,6 +151,8 @@ export function Telephone() {
   const l = local.utiliser();
   const [bientot, setBientot] = useState(false);
   const joueurs = l.joueurs.length ? l.joueurs : [{ prenom: l.prenom, emoji: l.emoji }];
+  const { min, chemin: ecrans } = jeuDe(l.jeu);
+  const manque = min - joueurs.length;
   const changer = (j: Joueur[]) => local.changer({ joueurs: j });
   return (
     <div className="corps">
@@ -159,9 +161,9 @@ export function Telephone() {
       <Joueurs joueurs={joueurs} changer={changer} />
       <div style={{ marginTop: 12 }}><CarteJeu nom={l.jeu} changer={() => aller('/telephone/jeux')} /></div>
       <div className="pousse">
-        {joueurs.length < 3 && <p className="petit" style={{ textAlign: 'center' }}>Il faut être 3 pour jouer à {l.jeu}.</p>}
-        <Bouton desactive={joueurs.length < 3} onClick={() => (jeuDe(l.jeu).jouable ? aller('/telephone/undercover') : setBientot(true))}>{joueurs.length < 3 ? `Il manque ${pluriel(3 - joueurs.length, 'joueur')}` : 'Lancer la partie'}</Bouton>
-        {l.partie && <Bouton genre="sec" onClick={() => aller('/telephone/partie')}>Reprendre la partie</Bouton>}
+        {manque > 0 && <p className="petit" style={{ textAlign: 'center' }}>Il faut être {min} pour jouer à {l.jeu}.</p>}
+        <Bouton desactive={manque > 0} onClick={() => (ecrans ? aller(`/telephone/${ecrans}`) : setBientot(true))}>{manque > 0 ? `Il manque ${pluriel(manque, 'joueur')}` : 'Lancer la partie'}</Bouton>
+        {(l.partie || l.partiePurple) && <Bouton genre="sec" onClick={() => aller(l.partiePurple ? '/telephone/purple/partie' : '/telephone/partie')}>Reprendre la partie</Bouton>}
       </div>
       <Bientot jeu={l.jeu} ouvert={bientot} fermer={() => setBientot(false)} />
     </div>

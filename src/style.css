@@ -301,3 +301,51 @@ input[type='range'] { flex: 1; height: 44px; accent-color: var(--marque) }
 .bouton.serre { padding-inline: 8px }
 @container (max-height: 340px) { .face svg { width: 48px; height: 48px } .face h1:not(.mot) { font-size: 30px !important; line-height: 32px !important; margin: 6px 0 !important } .face h1 + p { font-size: 16px !important; line-height: 21px !important } .face > p[style*='28px'] { font-size: 22px !important; line-height: 26px !important; margin-top: 12px !important } .face .mot { padding-bottom: 34px } .face-aide { bottom: 14px; font-size: 14px !important } .carte-titre { top: 14px; font-size: 17px } }
 @media (max-height: 640px) { .empreinte { width: 72px; height: 72px } .carte-secrete { margin-top: 10px } .grande-tete .avatar { zoom: .72 } .egal { zoom: .72 } }
+
+/* ---------- Purple ---------- */
+.reste { width: 64px; display: flex; align-items: center; gap: 6px; color: var(--texte2); font-variant-numeric: tabular-nums }
+.reste .rond { color: var(--texte) }
+.tour { display: flex; align-items: center; gap: 14px; margin-top: min(16px, 1.6vh); flex: none }
+/* Le prénom doit toujours se lire : il passe à la ligne s'il est long. */
+.tour h1 { font-size: 24px; line-height: 28px; font-weight: 600; letter-spacing: -.016em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
+.tour p { margin-top: 1px; font-size: 16px; line-height: 21px; color: var(--texte2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.serie { display: flex; gap: 6px; flex: none }
+.serie i { width: 11px; height: 11px; border-radius: 50%; background: var(--eteint); transition: background-color .25s, transform .45s var(--ressort) }
+.serie i[data-oui] { background: var(--marque); transform: scale(1.15) }
+/* Les cartes rétrécissent sur les petits écrans, et se serrent quand la pile monte. */
+.table-cartes { --h: clamp(112px, calc(100dvh - 500px), 220px); --l: calc(var(--h) * .709); --pas: min(calc(var(--l) * .295), calc((100% - var(--l)) / var(--n))); position: relative; height: var(--h); margin-top: min(24px, 2.4vh); flex: none; perspective: 900px }
+.carte-jouer { position: absolute; top: 0; left: calc(50% - var(--l) / 2 + var(--pas) * var(--k, 0)); width: var(--l); height: var(--h); border-radius: calc(var(--h) * .109); background: #fff; color: #1d1d1f; box-shadow: 0 0 0 3px #000; display: flex; align-items: center; justify-content: center; transition: left .35s var(--doux), box-shadow .25s }
+.carte-jouer[data-rouge] { color: #d3122f }
+.carte-jouer[data-ratee] { box-shadow: 0 0 0 5px var(--erreur) }
+.carte-jouer.dos { background: linear-gradient(150deg, #db379a, #d61f8c 70%); border: 6px solid #fff; color: #fff; box-shadow: none }
+.carte-jouer.dos svg { width: 46%; height: auto }
+.carte-jouer > .forme { width: 56%; height: auto; margin-top: 8% }
+.coin { position: absolute; left: 7.5%; top: 5.5%; width: 18%; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: calc(var(--h) * .114); line-height: 1.04; font-weight: 700; letter-spacing: -.04em }
+.coin .forme { width: 68%; height: auto }
+.forme { fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.message { margin-top: min(18px, 1.8vh); min-height: 46px }
+.annonces { padding-top: 12px; gap: 10px }
+.annonces > div { display: flex; gap: 10px }
+.annonce { flex: 1; height: clamp(76px, 12.4dvh, 104px); border-radius: 26px; background: #fff; color: #1d1d1f; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9%; font-weight: 600 }
+.annonce > span { display: flex; gap: 3px }
+.annonce .forme { width: 38px; height: 38px }
+.annonce[data-annonce='rouge'] { color: #d3122f }
+.annonce[data-annonce='purple'] { background: linear-gradient(150deg, #db379a, #d61f8c 70%); color: #fff }
+.annonce[data-annonce='purple'] .forme { width: 33px; height: 33px }
+.annonce:disabled { opacity: .4; cursor: default }
+.coupe { display: block; overflow: hidden; text-overflow: ellipsis }
+.bouton:has(.coupe) > span { min-width: 0 }
+.rate { margin-top: min(34px, 3.4vh); text-align: center; text-wrap: balance }
+.rate h2 { font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -.02em }
+.rate p { width: 320px; max-width: 100%; margin: 10px auto 0; font-size: 19px; line-height: 24px; letter-spacing: 0 }
+.suite { padding: 18px 10px 16px }
+.suite .places { margin-top: 16px; gap: 14px 4px; justify-content: center }
+.suite .place { font-size: 13px; letter-spacing: -.02em; color: var(--texte2) }
+.suite .place[data-joue] { color: var(--texte) }
+.suite .place[data-joue] .avatar { box-shadow: 0 0 0 3px var(--bloc), 0 0 0 6px var(--marque) }
+.vignette { width: 48px; height: 48px; border-radius: 16px; background: #fff; color: #1d1d1f; display: flex; align-items: center; justify-content: center; gap: 1px; flex: none }
+.vignette .forme { width: 18px; height: 18px }
+.vignette > .forme:first-child { color: #d3122f }
+.rose-fonce { display: flex; gap: 1px; color: var(--fuchsia) }
+.ligne.classement { min-height: 48px; gap: 12px; padding: 0 16px }
+@media (max-width: 350px) { .tour h1 { font-size: 20px; line-height: 23px } .tour, .ligne.classement { gap: 8px } .tour .serie { gap: 4px } .serie i { width: 9px; height: 9px } .ligne.classement { padding: 0 12px; font-size: 15px } .ligne.classement .gris { width: 76px !important } .ligne:has(.compteur) { gap: 9px; padding-left: 14px } .bouton:has(.coupe) { font-size: 14.5px } }

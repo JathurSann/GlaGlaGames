@@ -1,4 +1,4 @@
-import { Check, Crown, DoorClosed, Flag, Image, ImageOff, LogOut, Share, User, UserPlus, Users, UserX, WifiOff } from 'lucide-react';
+import { Check, Crown, DoorClosed, Flag, Image, Hourglass, ImageOff, LogOut, Share, User, UserPlus, Users, UserX, WifiOff } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { create as creerQr } from 'qrcode';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
@@ -79,7 +79,8 @@ export function Salon({ code }: { code: string }) {
   if (!salon) return <div className="corps"><Nav titre="Salon" versRetour="/" />{etat === 'perdu' ? <Perdu /> : <span className="tourne" style={{ position: 'static', margin: '34vh auto 0', width: 30, height: 30 }} />}</div>;
 
   const hote = salon.places.find((p) => p.hote);
-  const manque = 3 - salon.places.length;
+  const { min, chemin: ecrans } = jeuDe(salon.jeu);
+  const manque = min - salon.places.length;
   const masquee = gardee ? photoMasqueePourMoi(gardee) : false;
   return (
     <div className="corps">
@@ -93,10 +94,10 @@ export function Salon({ code }: { code: string }) {
           <div style={{ marginTop: 16 }}><CarteJeu nom={salon.jeu} changer={() => aller(`/salon/${code}/jeux`)} /></div>
           <Presents taille={56} choisir={choisir} />
           <div className="pousse">
-            {manque > 0 && <p className="sous" style={{ margin: 0 }}>Il faut être 3 pour jouer à {salon.jeu}.</p>}
+            {manque > 0 && <p className="sous" style={{ margin: 0 }}>Il faut être {min} pour jouer à {salon.jeu}.</p>}
             <div style={{ display: 'flex', gap: 12 }}>
               <Rond icone={UserPlus} classe="moyen" nom="Ajouter quelqu’un sans téléphone" onClick={() => setFeuille('ajouter')} />
-              <Bouton genre={manque > 0 ? 'sec' : ''} desactive={manque > 0} onClick={() => (jeuDe(salon.jeu).jouable ? aller(`/salon/${code}/undercover`) : setFeuille('bientot'))}>{manque > 0 ? `Il manque ${pluriel(manque, 'joueur')}` : 'Lancer la partie'}</Bouton>
+              <Bouton genre={manque > 0 ? 'sec' : ''} desactive={manque > 0} onClick={() => (ecrans ? aller(`/salon/${code}/${ecrans}`) : setFeuille('bientot'))}>{manque > 0 ? `Il manque ${pluriel(manque, 'joueur')}` : 'Lancer la partie'}</Bouton>
             </div>
           </div>
         </>
@@ -344,7 +345,7 @@ export function PartieEnCours({ code }: { code: string }) {
     return () => clearInterval(t);
   }, [attend, code]);
   return (
-    <Message symbole={<IconeJeu nom="Undercover" taille={120} />} titre="Partie en cours" boutons={<><Bouton attend={attend} onClick={() => setAttend(true)}>Attendre la prochaine</Bouton><Bouton genre="sec" onClick={() => aller('/', { remplacer: true, sens: -1 })}>Quitter</Bouton></>}>
+    <Message symbole={<Pastille icone={Hourglass} />} titre="Partie en cours" boutons={<><Bouton attend={attend} onClick={() => setAttend(true)}>Attendre la prochaine</Bouton><Bouton genre="sec" onClick={() => aller('/', { remplacer: true, sens: -1 })}>Quitter</Bouton></>}>
       Les autres sont en train de jouer. Tu entres à la prochaine.
     </Message>
   );

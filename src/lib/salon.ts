@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { jeuDe } from '../jeux/catalogue';
 import { local } from './local';
 import { creerMagasin } from './magasin';
 import { sentir } from './sensations';
@@ -21,6 +22,7 @@ export async function relire() {
   try {
     const s = await serveur.lireSalon(code);
     if (ici !== tour || n < lecture) return;
+    if (s) s.jeu = jeuDe(s.jeu).nom;
     const avant = salonEnCours.lire().salon;
     if (!s || s.statut === 'ferme') { if (local.lire().salon === code) local.changer({ salon: '' }); return salonEnCours.changer({ etat: 'parti' }); }
     if (avant && s.version < avant.version) return;
@@ -29,7 +31,7 @@ export async function relire() {
       else if (s.places.length < avant.places.length) sentir('depart');
     }
     // L'heure de fin est calculée ici, à partir du temps restant : l'horloge du téléphone peut être fausse.
-    const reste = s.partie?.reste ?? null;
+    const reste = (s.partie ?? s.purple)?.reste ?? null;
     const neuve = reste === null ? null : Date.now() + reste;
     const { finLe } = salonEnCours.lire();
     salonEnCours.changer({ salon: s, etat: 'ok', finLe: neuve !== null && finLe !== null && Math.abs(neuve - finLe) < 900 ? finLe : neuve });

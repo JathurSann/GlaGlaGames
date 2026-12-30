@@ -10,19 +10,22 @@ import { sentir } from '../../lib/sensations';
 import * as serveur from '../../lib/serveur';
 import { Bouton, Nav, Rond, Titre } from '../../ui/base';
 import { direErreur } from '../../ui/erreurs';
+import { Annonces } from '../annonces';
 import { commencerEau, pauseEau } from './eau';
-import { Bandeau, Bandeaux, CarteSecrete, ChoisirCarte, Chrono, Deviner, Egalite, Etape, Fin, Gorgee, GrandeTete, ListeVote, Options, Presence, Question, QuiCommence, RevoirMaCarte, Sortie, Temps, texteSortie, useEcranAllume, useReste } from './pieces';
+import { Bandeau, CarteSecrete, ChoisirCarte, Chrono, Deviner, Egalite, Etape, Fin, Gorgee, GrandeTete, ListeVote, Options, Presence, Question, QuiCommence, RevoirMaCarte, Sortie, Temps, texteSortie, useEcranAllume, useReste } from './pieces';
 import { aGagne } from './regles';
 
 const { undercover } = serveur;
+const ROLE = { civil: 'un civil', under: 'l’undercover', white: 'Mr. White' };
 const vide = <span className="tourne" style={{ position: 'static', margin: '34vh auto 0', width: 30, height: 30 }} />;
 
-/** Dès que l'hôte distribue les mots, tous les téléphones du salon ouvrent la partie. */
+/** Dès que l'hôte lance un jeu, tous les téléphones du salon ouvrent la partie. */
 export function useSuivrePartie(code: string | null) {
   const { salon } = salonEnCours.utiliser();
   const { chemin: ici } = chemin.utiliser();
-  const lancee = code !== null && salon?.code === code && salon.statut === 'en_cours' && !!salon.partie;
-  useEffect(() => { if (lancee && ici !== `/salon/${code}/partie`) aller(`/salon/${code}/partie`, { remplacer: true }); }, [lancee, ici, code]);
+  const lancee = code !== null && salon?.code === code && salon.statut === 'en_cours' && (!!salon.partie || !!salon.purple);
+  const vers = `/salon/${code}/${salon?.purple ? 'purple/partie' : 'partie'}`;
+  useEffect(() => { if (lancee && ici !== vers) aller(vers, { remplacer: true }); }, [lancee, ici, vers]);
 }
 
 export function OptionsSalon({ code }: { code: string }) {
@@ -39,7 +42,7 @@ export function OptionsSalon({ code }: { code: string }) {
 
 export function PartieSalon({ code }: { code: string }) {
   const { salon, etat } = salonEnCours.utiliser();
-  const absente = !!salon && !salon.partie && etat !== 'parti';
+  const absente = !!salon && !salon.partie && !salon.purple && etat !== 'parti';
   useEffect(() => { if (absente && chemin.lire().chemin === `/salon/${code}/partie`) aller(`/salon/${code}`, { remplacer: true, sens: -1 }); }, [absente, code]);
   if (etat === 'parti') return <SalonQuitte />;
   if (!salon?.partie) return <div className="corps">{etat === 'perdu' ? <Perdu /> : vide}</div>;
@@ -87,6 +90,7 @@ function EnJeu({ salon, p }: { salon: serveur.Salon; p: serveur.PartieSalon }) {
   const partir = <Rond icone={LogOut} nom="Quitter la partie" onClick={demanderSortie} />;
   const attendre = (t: string) => <p className="sous" style={{ minHeight: 50, margin: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{t}</p>;
   const lui = hote ? null : nomHote;
+  const demandes = hote && p.phase === 'cartes' ? p.joueurs.filter((j) => j.demande) : [];
 
   const cadre = (cle: string, contenu: ReactNode) => (
     <>
@@ -96,7 +100,14 @@ function EnJeu({ salon, p }: { salon: serveur.Salon; p: serveur.PartieSalon }) {
       <Question ouverte={question === 'demander'} fermer={() => setQuestion(null)} titre={`Demander à ${nomHote} ?`} texte="Seul l’hôte peut changer les mots. Ton prénom s’affichera sur son écran." action="Envoyer la demande" faire={() => maCarte && agir(() => undercover.demander(maCarte.place))} />
       <ChoisirCarte ouverte={question === 'carte'} fermer={() => setQuestion(null)} gens={cartes.map((c) => tete(c.place))} choisir={(id) => { setQuestion(null); setRevoir(id); }} />
       <FeuillePerdue />
-      <Annonces salon={salon} p={p} agir={agir} tete={tete} />
+      <Annonces salon={salon} partie={p.id} joueurs={p.joueurs} fini={p.phase === 'fin'} agir={agir} tete={tete}
+        suite={p.phase === 'fin' ? 'La partie est finie.' : p.phase === 'debat' ? 'Le débat continue.' : 'La partie continue.'}
+        role={(id) => { const r = p.joueurs.find((j) => j.id === id)?.role; return r ? `C’était ${ROLE[r]}.` : ''; }}
+        avant={demandes.length > 0 && (
+          <Bandeau key="demande" cle="demande" qui={tete(demandes[0].id)} titre={demandes.length > 1 ? `${demandes.length} joueurs veulent changer les mots` : `${demandes[0].prenom} veut changer les mots`} texte="Tout le monde aura une nouvelle carte.">
+            <Bouton genre="sec" onClick={() => agir(() => undercover.garder(salon.id))}>Garder</Bouton><Bouton onClick={() => agir(() => undercover.changer(salon.id, p.donne))}>Changer</Bouton>
+          </Bandeau>
+        )} />
     </>
   );
   const boutonChanger = (c: serveur.CarteSalon) => hote ? <Bouton genre="sec serre" onClick={() => setQuestion('changer')}>Changer les mots</Bouton>
@@ -207,64 +218,4 @@ function EnJeu({ salon, p }: { salon: serveur.Salon; p: serveur.PartieSalon }) {
 function Resultat({ children }: { gagnant: string; children: ReactNode }) {
   useEffect(() => { void actualiserProfil().catch(() => {}); }, []);
   return children;
-}
-
-type Annonce = { cle: string; genre: 'depart' | 'hote'; id: string };
-const ROLE = { civil: 'un civil', under: 'l’undercover', white: 'Mr. White' };
-/** Ce qui arrive pendant la partie : une demande, un départ, un réseau perdu, un nouvel hôte. */
-function Annonces({ salon, p, agir, tete }: { salon: serveur.Salon; p: serveur.PartieSalon; agir: (f: () => Promise<unknown>) => void; tete: (id: string) => serveur.JoueurSalon & { photo: string | null } }) {
-  const { presents, etat } = salonEnCours.utiliser();
-  const [file, setFile] = useState<Annonce[]>([]);
-  const [ignores, setIgnores] = useState<string[]>([]);
-  const [lents, setLents] = useState<string[]>([]);
-  const hote = salon.je_suis_hote;
-  const avant = useRef<{ id: string; partis: string[]; hote: boolean } | null>(null);
-  useEffect(() => {
-    const partis = p.joueurs.filter((j) => j.parti).map((j) => j.id);
-    const a = avant.current;
-    avant.current = { id: p.id, partis, hote };
-    if (!a || a.id !== p.id) return;
-    const neufs = partis.filter((id) => !a.partis.includes(id));
-    if (neufs.length) sentir('depart');
-    const devenu = hote && !a.hote;
-    setFile((f) => [...f, ...(devenu ? [{ cle: `hote${neufs[0] ?? ''}`, genre: 'hote' as const, id: neufs[0] ?? '' }] : []), ...neufs.slice(devenu ? 1 : 0).map((id) => ({ cle: `depart${id}`, genre: 'depart' as const, id }))]);
-  }, [p, hote]);
-
-  // Une coupure de quelques secondes ne mérite pas d'alerte.
-  const coupes = hote && etat === 'ok' && presents && p.phase !== 'fin' ? salon.places.filter((x) => x.avec_telephone && !x.moi && !presents.has(x.id) && p.joueurs.some((j) => j.id === x.id && !j.sorti)).map((x) => x.id).join() : '';
-  useEffect(() => {
-    setLents([]);
-    setIgnores((i) => i.filter((id) => coupes.includes(id)));
-    if (!coupes) return;
-    const t = setTimeout(() => setLents(coupes.split(',')), 10_000);
-    return () => clearTimeout(t);
-  }, [coupes]);
-
-  const fini = p.phase === 'fin';
-  const suite = fini ? 'La partie est finie.' : p.phase === 'debat' ? 'Le débat continue.' : 'La partie continue.';
-  const roleDe = (id: string) => { const r = p.joueurs.find((j) => j.id === id)?.role; return r ? `C’était ${ROLE[r]}.` : ''; };
-  const lire = () => setFile((f) => f.slice(1));
-  const ok = <Bouton genre="sec" onClick={lire}>D’accord</Bouton>;
-  const demandes = hote && p.phase === 'cartes' ? p.joueurs.filter((j) => j.demande) : [];
-  const coupe = lents.find((id) => !ignores.includes(id));
-  const un = file[0];
-  return (
-    <Bandeaux>
-      {un?.genre === 'hote' ? <Bandeau key={un.cle} cle={un.cle} qui={un.id ? tete(un.id) : salon.places.find((x) => x.moi)!} titre="C’est toi l’hôte maintenant" texte={un.id ? `${tete(un.id).prenom} a quitté la partie. ${roleDe(un.id)}` : 'Tu fais avancer la partie.'}>{ok}</Bandeau>
-        : un ? <Bandeau key={un.cle} cle={un.cle} qui={tete(un.id)} titre={`${tete(un.id).prenom} a quitté la partie`} texte={`${roleDe(un.id)} ${suite}`}>{ok}</Bandeau>
-        : demandes.length ? (
-          <Bandeau key="demande" cle="demande" qui={tete(demandes[0].id)} titre={demandes.length > 1 ? `${demandes.length} joueurs veulent changer les mots` : `${demandes[0].prenom} veut changer les mots`} texte="Tout le monde aura une nouvelle carte.">
-            <Bouton genre="sec" onClick={() => agir(() => serveur.undercover.garder(salon.id))}>Garder</Bouton><Bouton onClick={() => agir(() => serveur.undercover.changer(salon.id, p.donne))}>Changer</Bouton>
-          </Bandeau>)
-        : coupe && tete(coupe) ? (
-          <Bandeau key={`reseau${coupe}`} cle={`reseau${coupe}`} qui={tete(coupe)} titre={`${tete(coupe).prenom} n’a plus de réseau`} texte="Sa place est gardée.">
-            <Bouton genre="sec" onClick={() => setIgnores((i) => [...i, coupe])}>Attendre</Bouton><Bouton onClick={() => agir(() => serveur.retirerPlace(coupe))}>Continuer sans</Bouton>
-          </Bandeau>)
-        : !hote && salon.hote_absent && !fini && !ignores.includes('hote') ? (
-          <Bandeau key="absent" cle="absent" qui={salon.places.find((x) => x.hote) ?? salon.places[0]} titre="L’hôte ne répond plus" texte="Quelqu’un peut prendre sa place.">
-            <Bouton genre="sec" onClick={() => setIgnores((i) => [...i, 'hote'])}>Attendre</Bouton><Bouton onClick={() => agir(() => serveur.reprendreHote(salon.id))}>Devenir l’hôte</Bouton>
-          </Bandeau>)
-        : null}
-    </Bandeaux>
-  );
 }

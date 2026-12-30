@@ -1,4 +1,5 @@
-import type { NomJeu } from '../jeux/catalogue';
+import { jeuDe, type NomJeu } from '../jeux/catalogue';
+import type { Partie as PartiePurple, Reglages as ReglagesPurple } from '../jeux/purple/regles';
 import type { Partie, Reglages } from '../jeux/undercover/regles';
 import { creerMagasin } from './magasin';
 
@@ -22,8 +23,11 @@ export type Local = {
   salon: string;
   /** Derniers réglages d'Undercover, avec le nombre de joueurs. */
   undercover: (Reglages & { n: number }) | null;
-  /** Partie en cours sur ce téléphone. */
+  /** Partie en cours sur ce téléphone : une seule à la fois. */
   partie: Partie | null;
+  partiePurple: PartiePurple | null;
+  /** Derniers réglages de Purple. */
+  purple: ReglagesPurple | null;
   /** Paires de mots déjà vues sur ce téléphone, avec la date. */
   motsVus: Record<string, number>;
   /** Points de la soirée sur un seul téléphone, par prénom. */
@@ -38,12 +42,13 @@ const CLE = 'glaglagames';
 const VIDE: Local = {
   pret: false, prenom: '', emoji: '🐸', sansAlcool: true, sons: true, vibrations: true, pauseEau: true,
   joueurs: [], jeu: 'Undercover', groupes: [], photosMasquees: [],
-  salon: '', undercover: null, partie: null, motsVus: {}, scores: { le: 0, points: {} }, eau: 0, installer: 'non',
+  salon: '', undercover: null, partie: null, partiePurple: null, purple: null, motsVus: {}, scores: { le: 0, points: {} }, eau: 0, installer: 'non',
 };
 
 function charger(): Local {
   try {
-    return { ...VIDE, ...JSON.parse(localStorage.getItem(CLE) ?? '{}') };
+    const l: Local = { ...VIDE, ...JSON.parse(localStorage.getItem(CLE) ?? '{}') };
+    return { ...l, jeu: jeuDe(l.jeu).nom };
   } catch {
     return VIDE;
   }

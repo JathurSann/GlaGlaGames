@@ -9,7 +9,7 @@ import mots from './mots.json';
 import { CarteSecrete, ChoisirCarte, Chrono, Deviner, Egalite, Etape, Fin, Gorgee, GrandeTete, ListeVote, Options, Question, QuiCommence, Rang, Sortie, texteSortie, useEcranAllume, useReste } from './pieces';
 import { aGagne, carteVue, choisirPaire, clePaire, debattre, depouiller, deviner, distribuer, enJeu, faireSortir, motDe, pointsDe, uneMinute, voter, voterEnSecret, type Paire, type Partie, type Reglages } from './regles';
 
-const garder = (partie: Partie | null) => local.changer({ partie });
+const garder = (partie: Partie | null) => local.changer({ partie, partiePurple: null });
 function tirer(r: Reglages): Paire {
   const liste = (r.mots === 'mixte' ? [...mots.soft, ...mots.hard] : mots[r.mots]) as Paire[];
   const paire = choisirPaire(liste, local.lire().motsVus);

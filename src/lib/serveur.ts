@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Reglages as ReglagesPurple, JoueurPurple, Table } from '../jeux/purple/regles';
 import type { Gagnant, Reglages, Role } from '../jeux/undercover/regles';
 import { local } from './local';
 
@@ -53,7 +54,7 @@ const moi = () => { const { prenom, emoji } = local.lire(); return { p_prenom: p
 
 // ------------------------------------------------------------- Salons
 export type Place = { id: string; prenom: string; emoji: string; photo: string | null; photo_masquee: boolean; avec_telephone: boolean; hote: boolean; moi: boolean };
-export type Salon = { id: string; code: string; jeu: string; statut: 'attente' | 'en_cours' | 'ferme'; version: number; je_suis_hote: boolean; hote_absent: boolean; places: Place[]; partie: PartieSalon | null };
+export type Salon = { id: string; code: string; jeu: string; statut: 'attente' | 'en_cours' | 'ferme'; version: number; je_suis_hote: boolean; hote_absent: boolean; places: Place[]; partie: PartieSalon | null; purple?: PurpleSalon | null };
 export type Entree = 'ok' | 'introuvable' | 'ferme' | 'plein' | 'en_cours' | 'trop_essais' | `meme_prenom:${string}`;
 
 export const creerSalon = (jeu: string) => appeler<string>('creer_salon', { ...moi(), p_jeu: jeu });
@@ -89,6 +90,16 @@ export const undercover = {
   voter: (place: string, cible: string) => appeler<void>('undercover_voter', { p_place: place, p_cible: cible }),
   deviner: (place: string, mot: string) => appeler<void>('undercover_deviner', { p_place: place, p_mot: mot }),
   temps: (salon: string) => appeler<void>('undercover_temps', { p_salon: salon }),
+};
+
+// ------------------------------------------------------------- Purple
+/** `reste` : millisecondes avant que l'hôte puisse passer le tour. `ici` : ce téléphone tient la place. `comptee` : la partie compte pour les profils. */
+export type PurpleSalon = Omit<Table, 'joueurs'> & { id: string; reste: number | null; comptee: boolean; joueurs: (JoueurPurple & { ici: boolean })[] };
+export const purple = {
+  lancer: (salon: string, reglages: ReglagesPurple) => appeler<void>('purple_lancer', { p_salon: salon, p_reglages: reglages }),
+  jouer: (place: string, coup: number, action: string) => appeler<void>('purple_jouer', { p_place: place, p_coup: coup, p_action: action }),
+  sauter: (salon: string, coup: number) => appeler<void>('purple_sauter', { p_salon: salon, p_coup: coup }),
+  terminer: (salon: string) => appeler<void>('purple_terminer', { p_salon: salon }),
 };
 
 export type Bonjour = { emoji: string; place: string };
