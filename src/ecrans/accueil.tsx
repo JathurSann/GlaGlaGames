@@ -112,7 +112,7 @@ export function CarteJeu({ nom, changer }: { nom: string; changer?: () => void }
   );
 }
 
-const MAX = 12;
+const MAX = 18;
 /** Une ligne de joueur qu'on peut renommer ou retirer. */
 function Joueurs({ joueurs, changer }: { joueurs: Joueur[]; changer: (j: Joueur[]) => void }) {
   const [neuf, setNeuf] = useState('');
